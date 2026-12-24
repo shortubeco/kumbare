@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Sql;
 use App\Domain\Billing\PlanResolver;
 use App\Domain\Platform\BusinessReviewService;
 use App\Models\Branch;
@@ -33,15 +34,15 @@ class BusinessController extends AdminController
         if ($q !== '') {
             $like = $this->like($q);
             $query->where(function ($w) use ($like) {
-                $w->whereRaw('lower(name) LIKE ?', [$like])
-                    ->orWhereRaw('lower(legal_name) LIKE ?', [$like])
+                $w->whereRaw(Sql::searchable('name').' LIKE ?', [$like])
+                    ->orWhereRaw(Sql::searchable('legal_name').' LIKE ?', [$like])
                     ->orWhereRaw('tax_number LIKE ?', [$like])
-                    ->orWhereHas('owner', fn ($o) => $o->whereRaw('lower(email) LIKE ?', [$like]));
+                    ->orWhereHas('owner', fn ($o) => $o->whereRaw(Sql::searchable('email').' LIKE ?', [$like]));
             });
         }
 
         // Başvurular en eskiden yeniye (sırayla incelensin), diğerleri en yeniden eskiye.
-        $status === 'pending' ? $query->orderBy('created_at') : $query->orderByDesc('created_at');
+        $status === 'pending' ? $query->orderBy('created_at')->orderBy('id') : $query->orderByDesc('created_at')->orderByDesc('id');
 
         return view('admin.businesses.index', [
             'businesses' => $query->paginate(25)->withQueryString(),

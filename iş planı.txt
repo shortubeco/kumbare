@@ -918,8 +918,8 @@ Puanı bulunmayan restoranlar, yüksek puanlı restoranlar arasında değerlendi
 ## 17. TEKNİK ALTYAPI
 
 - **Web sitesi, yönetim panelleri ve API:** PHP – Laravel.
-- **Veritabanı:** PostgreSQL.
-- **Barındırma:** Shared hosting (PostgreSQL destekli).
+- **Veritabanı:** MariaDB 11.4 (MySQL uyumlu).
+- **Barındırma:** Shared hosting (cPanel, MariaDB).
 - **Mobil uygulama:** React Native (Expo), iOS ve Android.
 - **Anlık bildirim:** Kullanılmaz. Mobil uygulama veriyi yalnızca açılışta ve Yenile butonlarıyla sunucudan çeker; periyodik istek yoktur.
 - **Ödeme:** Havale/EFT, platform yöneticisi tarafından elle onay.

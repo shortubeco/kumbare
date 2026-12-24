@@ -54,10 +54,10 @@ class CampaignController extends Controller
         };
 
         $counts = DB::selectOne("SELECT
-                COUNT(*) FILTER (WHERE status = 'active' AND starts_at <= now() AND ends_at > now()) AS yayinda,
-                COUNT(*) FILTER (WHERE status = 'active' AND starts_at > now()) AS yaklasan,
-                COUNT(*) FILTER (WHERE status = 'draft' AND ends_at > now()) AS taslak,
-                COUNT(*) FILTER (WHERE status = 'ended' OR ends_at <= now()) AS biten
+                COUNT(CASE WHEN status = 'active' AND starts_at <= now() AND ends_at > now() THEN 1 END) AS yayinda,
+                COUNT(CASE WHEN status = 'active' AND starts_at > now() THEN 1 END) AS yaklasan,
+                COUNT(CASE WHEN status = 'draft' AND ends_at > now() THEN 1 END) AS taslak,
+                COUNT(CASE WHEN status = 'ended' OR ends_at <= now() THEN 1 END) AS biten
             FROM campaigns WHERE branch_id = ?", [$branch->id]);
 
         $usage = DB::table('wallet_transactions')->where('branch_id', $branch->id)->whereNotNull('campaign_id')

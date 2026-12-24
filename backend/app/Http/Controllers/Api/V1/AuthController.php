@@ -32,7 +32,7 @@ class AuthController extends Controller
 
         $data['phone'] = preg_replace('/\s+/', '', $data['phone']);
 
-        if (Customer::withTrashed()->whereRaw('lower(email) = ?', [mb_strtolower($data['email'])])->exists()) {
+        if (Customer::withTrashed()->where('email', mb_strtolower($data['email']))->exists()) {
             throw ValidationException::withMessages(['email' => 'Bu e-posta adresi zaten kayıtlı.']);
         }
         if (Customer::withTrashed()->where('phone', $data['phone'])->exists()) {
@@ -56,7 +56,7 @@ class AuthController extends Controller
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $customer = Customer::query()->whereRaw('lower(email) = ?', [mb_strtolower($data['email'])])->first();
+        $customer = Customer::query()->where('email', mb_strtolower($data['email']))->first();
 
         if (! $customer || ! Hash::check($data['password'], $customer->password)) {
             throw ValidationException::withMessages(['email' => 'E-posta adresi veya şifre hatalı.']);

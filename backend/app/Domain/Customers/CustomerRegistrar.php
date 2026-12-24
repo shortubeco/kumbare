@@ -19,9 +19,9 @@ class CustomerRegistrar
     public function register(array $data): Customer
     {
         return DB::transaction(function () use ($data) {
-            $row = DB::selectOne('SELECT last_value FROM customer_no_counter WHERE id = 1 FOR UPDATE');
+            $row = DB::selectOne('SELECT `last_value` FROM customer_no_counter WHERE id = 1 FOR UPDATE');
             $next = ((int) $row->last_value) + 1;
-            DB::update('UPDATE customer_no_counter SET last_value = ? WHERE id = 1', [$next]);
+            DB::update('UPDATE customer_no_counter SET `last_value` = ? WHERE id = 1', [$next]);
 
             $customer = new Customer([
                 'first_name' => $data['first_name'],

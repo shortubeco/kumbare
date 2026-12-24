@@ -44,7 +44,7 @@ class ProcessSubscriptions extends Command
         foreach ($expiring as $sub) {
             $already = PanelNotification::query()
                 ->where('type', 'subscription_expiring')
-                ->whereRaw("(data->>'subscription_id')::bigint = ?", [$sub->id])
+                ->where('data->subscription_id', $sub->id)
                 ->exists();
 
             if (! $already) {

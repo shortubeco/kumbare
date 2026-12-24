@@ -9,9 +9,9 @@
 
 | Konu | Karar |
 |---|---|
-| Veritabanı | PostgreSQL 10+ (trigger tanımlarında `EXECUTE PROCEDURE` kullanılır) |
-| Birincil anahtar | Her tabloda `id BIGSERIAL PK` (aşağıda tekrar yazılmamıştır) |
-| Zaman damgaları | `created_at`, `updated_at` — `TIMESTAMPTZ` (aşağıda tekrar yazılmamıştır) |
+| Veritabanı | MariaDB 11.4 (InnoDB, `utf8mb4_turkish_ci`; 25 Aralık 2026'ya kadar PostgreSQL 10 idi) |
+| Birincil anahtar | Her tabloda `id BIGINT AUTO_INCREMENT PK` (aşağıda tekrar yazılmamıştır) |
+| Zaman damgaları | `created_at`, `updated_at` — `DATETIME`, Türkiye saati (aşağıda tekrar yazılmamıştır) |
 | Para | `NUMERIC(12,2)` (menü fiyatı `NUMERIC(10,2)`) — kuruşlar korunur, float kullanılmaz |
 | Oran | `NUMERIC(5,2)`, `CHECK (x BETWEEN 0 AND 100)` |
 | Ödül hesabı | `round(harcama × oran / 100, 2)` — kuruşun altı normal yuvarlanır (86,4192 → 86,42) |
@@ -67,9 +67,9 @@ erDiagram
 | `city_id`, `district_id` | FK | Kampanya ilçesi buradan gelir |
 | `birth_date` | DATE NOT NULL | Doğum günü kampanyası için; müşteri tarafından sonradan değiştirilemez |
 | `display_name_mode` | ENUM(`initials`, `full`), varsayılan `initials` | Yorumlarda "Ahmet Y." veya tam ad |
-| `kvkk_consent_at` | TIMESTAMPTZ | Açık rıza zamanı |
+| `kvkk_consent_at` | DATETIME | Açık rıza zamanı |
 | `status` | ENUM(`active`, `passive`) | |
-| `deleted_at` | TIMESTAMPTZ NULL | Soft delete; numara asla tekrar kullanılmaz |
+| `deleted_at` | DATETIME NULL | Soft delete; numara asla tekrar kullanılmaz |
 
 **`customer_no_counter`** — tek satırlı tablo: `last_value BIGINT`. Boşluksuz numara üretimi için (bkz. 4.1).
 
@@ -172,7 +172,7 @@ Bu tabloda UPDATE ve DELETE'i engelleyen bir trigger tanımlanır.
 | `reason` TEXT NULL | correction açıklaması |
 | `status` ENUM(`pending`, `approved`, `rejected`, `withdrawn`) | |
 | `requested_by` FK panel_users | |
-| `responded_at` TIMESTAMPTZ NULL | |
+| `responded_at` DATETIME NULL | |
 | `failure_reason` VARCHAR NULL | Onay anında bakiye yetersizse |
 | `idempotency_key` UUID NULL, UNIQUE | Personelin mükerrer gönderimini engeller |
 
@@ -210,7 +210,7 @@ Satır kilitleme (`SELECT … FOR UPDATE`) ve uyarı bildirimlerinin bir kez gö
 | Alan | Not |
 |---|---|
 | `branch_id`, `billing_cycle` ENUM(`monthly`, `yearly`) | |
-| `starts_at`, `ends_at` TIMESTAMPTZ | |
+| `starts_at`, `ends_at` DATETIME | |
 | `price` NUMERIC(10,2) | Satın alma anındaki fiyat |
 | `status` ENUM(`active`, `cancelled`, `expired`) | |
 | `payment_notification_id FK` | |
@@ -240,7 +240,7 @@ Geçerli paket: `status = 'active' AND now() BETWEEN starts_at AND ends_at` olan
 | `title`, `description`, `image_path`, `terms` | |
 | `type` ENUM(`announcement`, `rate_override`) | Duyuru/indirim kampanyası veya ödül oranını değiştiren kampanya |
 | `reward_rate` NUMERIC(5,2) NULL | rate_override için |
-| `weekdays` SMALLINT[] NULL | Örn. hafta içi: {1,2,3,4,5} |
+| `weekdays` VARCHAR(13) NULL | Örn. hafta içi: `1,2,3,4,5` |
 | `new_customers_only` BOOLEAN | Şubede daha önce earn işlemi olmayan müşteriler |
 | `birthday_only` BOOLEAN | Doğum günü kampanyası: yalnızca bugün doğum günü olan müşteriler |
 | `starts_at`, `ends_at` | |
@@ -258,7 +258,7 @@ Geçerli paket: `status = 'active' AND now() BETWEEN starts_at AND ends_at` olan
 
 **`panel_notifications`** — `panel_user_id`, `type` (threshold_1, threshold_2, limit_reached, subscription_expiring, subscription_expired, payment_approved, approval_approved, approval_rejected …), `data JSONB`, `read_at`.
 
-**`audit_logs`** — `actor_type`, `actor_id`, `action`, `subject_type`, `subject_id`, `payload JSONB`, `ip`, `created_at`.
+**`audit_logs`** — `actor_type`, `actor_id`, `action`, `subject_type`, `subject_id`, `payload JSON`, `ip`, `created_at`.
 
 ---
 
@@ -266,7 +266,7 @@ Geçerli paket: `status = 'active' AND now() BETWEEN starts_at AND ends_at` olan
 
 ### 4.1. Boşluksuz Müşteri Numarası
 
-PostgreSQL `SEQUENCE` geri alınan işlemlerde numara atlar, bu yüzden kullanılmaz. Kayıt tek bir transaction'da yapılır:
+`AUTO_INCREMENT` geri alınan işlemlerde numara atlar, bu yüzden kullanılmaz. Kayıt tek bir transaction'da yapılır:
 
 1. `customer_no_counter` satırı `FOR UPDATE` ile kilitlenir.
 2. `last_value + 1` alınır, müşteri bu numarayla eklenir ve sayaç güncellenir.

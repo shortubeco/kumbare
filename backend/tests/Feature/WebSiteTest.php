@@ -126,7 +126,7 @@ class WebSiteTest extends TestCase
         $before = Business::query()->count();
         $this->post('/isletmeler-icin/basvuru', ['kb_bos' => 'spam', 'email' => 'bot@example.com'])->assertRedirect(route('web.business.thanks'));
         $this->assertSame($before, Business::query()->count());
-        $this->assertTrue(\App\Models\AuditLog::query()->where('action', 'business.application_blocked')->whereRaw("payload->>'email' = ?", ['bot@example.com'])->exists());
+        $this->assertTrue(\App\Models\AuditLog::query()->where('action', 'business.application_blocked')->where('payload->email', 'bot@example.com')->exists());
     }
 
     public function test_password_reset_page(): void

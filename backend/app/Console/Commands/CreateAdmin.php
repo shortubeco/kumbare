@@ -42,7 +42,7 @@ class CreateAdmin extends Command
             return self::FAILURE;
         }
 
-        if (PanelUser::query()->whereRaw('lower(email) = ?', [mb_strtolower($data['email'])])->exists()) {
+        if (PanelUser::query()->where('email', mb_strtolower($data['email']))->exists()) {
             $this->error('Bu e-posta adresiyle bir panel kullanıcısı zaten var.');
 
             return self::FAILURE;

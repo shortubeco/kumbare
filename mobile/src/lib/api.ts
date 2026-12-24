@@ -5,7 +5,7 @@
  */
 import { getToken } from './token-store';
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://kumbareapi.trthabercanli.com/api/v1').replace(/\/$/, '');
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://kumbare.hakanegne.xyz/api/v1').replace(/\/$/, '');
 
 export class ApiError extends Error {
   status: number;

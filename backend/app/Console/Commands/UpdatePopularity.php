@@ -15,14 +15,14 @@ class UpdatePopularity extends Command
     public function handle(): int
     {
         $affected = DB::update(
-            "UPDATE branches b SET popularity_score = COALESCE(t.cnt, 0), updated_at = now()
-             FROM branches b2
+            "UPDATE branches b
              LEFT JOIN (
                  SELECT branch_id, COUNT(*) AS cnt FROM wallet_transactions
-                 WHERE created_at >= now() - interval '30 days' AND type IN ('earn', 'redeem')
+                 WHERE created_at >= now() - INTERVAL 30 DAY AND type IN ('earn', 'redeem')
                  GROUP BY branch_id
-             ) t ON t.branch_id = b2.id
-             WHERE b.id = b2.id AND b.popularity_score IS DISTINCT FROM COALESCE(t.cnt, 0)"
+             ) t ON t.branch_id = b.id
+             SET b.popularity_score = COALESCE(t.cnt, 0), b.updated_at = now()
+             WHERE b.popularity_score <> COALESCE(t.cnt, 0)"
         );
 
         $this->info("Güncellenen şube: {$affected}");

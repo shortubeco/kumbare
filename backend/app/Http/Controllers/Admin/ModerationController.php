@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Sql;
 use App\Domain\Notifications\PanelNotifier;
 use App\Domain\Reviews\ReviewService;
 use App\Models\AuditLog;
@@ -28,9 +29,9 @@ class ModerationController extends AdminController
         if ($q !== '') {
             $like = $this->like($q);
             $query->where(function ($w) use ($like) {
-                $w->whereRaw('lower(title) LIKE ?', [$like])
-                    ->orWhereRaw('lower(description) LIKE ?', [$like])
-                    ->orWhereHas('branch.business', fn ($b) => $b->whereRaw('lower(name) LIKE ?', [$like]));
+                $w->whereRaw(Sql::searchable('title').' LIKE ?', [$like])
+                    ->orWhereRaw(Sql::searchable('description').' LIKE ?', [$like])
+                    ->orWhereHas('branch.business', fn ($b) => $b->whereRaw(Sql::searchable('name').' LIKE ?', [$like]));
             });
         }
 

@@ -1,133 +1,128 @@
-# Kumbare Backend – cPanel Kurulum Rehberi (SSH olmadan)
+# Kumbare – cPanel Kurulum Rehberi (SSH olmadan, MariaDB)
 
-Adres: **https://kumbareapi.trthabercanli.com**
-Paket: `deploy/kumbare-backend.zip`
+Adres: **https://kumbare.hakanegne.xyz** (web sitesi, paneller, API ve web uygulaması aynı adreste)
+Paket: `deploy/kumbare-backend-mariadb.zip`
+Veritabanı: MariaDB 11.4 (cPanel'de "MySQL" adıyla geçer)
 
-SSH olmadığı için Laravel komutları cPanel'in **Cron Jobs** bölümünden **tek seferlik** görevlerle çalıştırılır: görev eklenir, 1–2 dakika beklenir, sonuç dosyası kontrol edilir, görev silinir.
+SSH olmadığı için Laravel komutları cPanel → **Cron Jobs** bölümünden **tek seferlik** görevlerle çalıştırılır: görev eklenir, 5 dakika beklenir, sonuç dosyası kontrol edilir, görev silinir. Komutlardaki `$HOME` ev klasörünüzü kendiliğinden bulur; komutları **olduğu gibi** yapıştırın.
 
-> Aşağıda `KULLANICI` cPanel kullanıcı adınızdır. Ev klasörünüz `/home/KULLANICI` olur (cPanel ana sayfasında sağ tarafta "Home Directory" olarak yazar).
+> **Eski `guncelleme-1 … 25` paketleri ve `kumbare-backend.zip` bu sunucuya yüklenmez.** Onlar PostgreSQL içindir; içerikleri yeni pakette zaten vardır.
 
 ---
 
 ## Adım 1 – PHP ayarları
 
-cPanel'de **Select PHP Version** (veya **MultiPHP Manager**) bölümünü açın.
+cPanel → **Select PHP Version**:
 
-1. PHP sürümünü **8.2** seçin.
-2. **Extensions** sekmesinde şunların işaretli olduğundan emin olun:
-   `pdo_pgsql`, `pgsql`, `mbstring`, `intl`, `gd`, `fileinfo`, `openssl`, `zip`, `curl`, `tokenizer`, `xml`, `ctype`
-3. Kaydedin.
+1. PHP sürümü **8.2**.
+2. **Extensions** sekmesinde işaretli olsun: `pdo_mysql`, `mbstring`, `intl`, `gd`, `fileinfo`, `openssl`, `zip`, `curl`, `tokenizer`, `xml`, `ctype`, `dom`. (`pdo_mysql` seçilemiyorsa `nd_pdo_mysql` aynı işi görür.)
 
-## Adım 2 – Dosyaları yükleme
+## Adım 2 – Veritabanını oluşturma
 
-1. cPanel → **File Manager** → ev klasörünüz (`/home/KULLANICI`). `public_html`'in **içine değil**, onunla aynı seviyeye.
-2. **Upload** ile `kumbare-backend.zip` dosyasını yükleyin.
-3. Dosyaya sağ tıklayıp **Extract** deyin. `/home/KULLANICI/kumbare-backend` klasörü oluşur.
-4. ZIP dosyasını silin.
+cPanel → **MySQL Databases** (veya **Manage My Databases**):
 
-## Adım 3 – Alt alan adı
+1. **Create New Database** → ad: `kumbare`. cPanel başına kullanıcı adınızı ekler; tam adı not edin (ör. `kullanici_kumbare`).
+2. **Add New User** → ad: `kumbareuser`, güçlü bir şifre üretin ve not edin. Şifrede `"`, `$` ve `\` kullanmayın.
+3. **Add User To Database** → kullanıcıyı ve veritabanını seçin → **ALL PRIVILEGES** → kaydedin.
 
-cPanel → **Domains** → **Create A New Domain**:
+## Adım 3 – Tabloları yükleme
 
-| Alan | Değer |
-|---|---|
-| Domain | `kumbareapi.trthabercanli.com` |
-| Share document root | **İşaretli olmasın** |
-| Document Root | `kumbare-backend/public` |
+cPanel → **phpMyAdmin** → solda yeni veritabanına tıklayın → **Import / İçe Aktar**. Sırayla, tek tek:
 
-Ardından **SSL/TLS Status** → `kumbareapi.trthabercanli.com` → **Run AutoSSL** (ücretsiz SSL).
+1. `database/kumbare-schema.sql` (tablolar, paketler ve ayarlar)
+2. `database/kumbare-il-ilce.sql` (81 il, 973 ilçe)
 
-## Adım 4 – `.env` dosyasını doldurma
+> Her içe aktarmada **"Allow the interruption of an import…" / "İçe aktarmanın kesilmesine izin ver"** kutusunun işaretini kaldırın. Dosyaların tek seferde çalışması gerekir.
 
-1. File Manager → sağ üstte **Settings** → **Show Hidden Files** işaretleyin.
-2. `kumbare-backend/.env` dosyasına sağ tıklayın → **Edit**.
-3. `DOLDURUN_` ile başlayan değerleri değiştirin:
-   - **DB_DATABASE / DB_USERNAME / DB_PASSWORD**: cPanel → **PostgreSQL Databases** sayfasındaki tabloları kurduğunuz veritabanı ve kullanıcı. cPanel bunların başına kullanıcı adınızı ekler, örn. `KULLANICI_kumbare`. Kullanıcının bu veritabanına yetkili olduğundan emin olun.
-   - **MAIL_HOST notu (bu hosting):** `mail.trthabercanli.com` kullanılamaz, çünkü sunucu sertifikası `*.web-hosting.com` adına. Bunun yerine sunucunun kendi adı yazılır. Ad, cron'da `hostname` komutuyla öğrenilir (`serverXXX.web-hosting.com`). Port 465, `MAIL_SCHEME=smtps`. Ayrıntı için cPanel → Server Name.
-   - **MAIL_...**: Şifre sıfırlama e-postaları için. cPanel → **Email Accounts** → bir hesap (örn. `noreply@trthabercanli.com`) → **Connect Devices** sayfasındaki SMTP sunucusu ve şifresi. İsterseniz bu kısmı sonra doldurabilirsiniz.
-4. Kaydedin. **`APP_KEY` satırına dokunmayın.**
+Sonunda solda 41 tablo görünmelidir.
 
-### Adım 4b – Veritabanı kullanıcısına yetki verme
+## Adım 4 – Dosyaları yükleme
 
-Tabloları phpPgAdmin'de cPanel ana kullanıcısıyla kurduysanız, `.env`'deki uygulama kullanıcısının tablolara ve sayaçlara (sequence) yetkisi olmaz. Bu durumda "permission denied for sequence" hatası alınır.
+1. cPanel → **File Manager** → ev klasörünüz. `public_html`'in **içine değil**, onunla aynı seviyeye.
+2. **Upload** ile `kumbare-backend-mariadb.zip` dosyasını yükleyin.
+3. Sağ tık → **Extract**. `kumbare-backend` klasörü oluşur. ZIP dosyasını silin.
 
-phpPgAdmin → veritabanı → **SQL** penceresinde çalıştırın. `UYGULAMA_KULLANICISI` yerine `.env`'deki `DB_USERNAME` değerini yazın:
+> Ev klasöründe eski siteden kalma bir `kumbare-backend` klasörü varsa önce adını `kumbare-backend-eski` yapın; üzerine açmayın.
 
-```sql
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO UYGULAMA_KULLANICISI;
-GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO UYGULAMA_KULLANICISI;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO UYGULAMA_KULLANICISI;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO UYGULAMA_KULLANICISI;
-```
+## Adım 5 – Alan adını klasöre bağlama
 
-## Adım 5 – Komut satırındaki PHP'nin yolunu bulma
+`kumbare.hakanegne.xyz` tanımlı ve SSL'i çalışıyor, ancak şu an boş bir klasörü gösteriyor ("Index of /"). cPanel → **Domains** → `kumbare.hakanegne.xyz` satırında **Manage** → **New Document Root**: `kumbare-backend/public` → **Update**.
 
-Cron görevleri web sitesiyle aynı PHP sürümünü kullanmayabilir. Doğru yolu bulmak için:
+## Adım 6 – `.env` dosyasını doldurma
 
-1. cPanel → **Cron Jobs** → **Add New Cron Job** → Common Settings: **Once Per Minute**.
-2. Command alanına:
-   ```
-   (php -v; echo ---; ls /opt/cpanel/ | grep ea-php; ls /opt/alt/ | grep php8) > $HOME/php-surum.txt 2>&1
-   ```
-3. 1–2 dakika bekleyin, File Manager'da `php-surum.txt` dosyasını açın.
-4. **Cron görevini silin.**
+1. File Manager → sağ üstte **Settings** → **Show Hidden Files**.
+2. `kumbare-backend/.env` → sağ tık → **Edit**. `DOLDURUN_` ile başlayan değerleri değiştirin (tırnak işaretleri kalsın):
+   - **DB_DATABASE / DB_USERNAME / DB_PASSWORD**: Adım 2'de not ettikleriniz.
+   - **MAIL_…** (şifre sıfırlama e-postaları): cPanel → **Email Accounts** → `noreply@hakanegne.xyz` hesabını açın, şifresini yazın. **MAIL_HOST** sunucunun kendi adıdır (`serverXXX.web-hosting.com`); Adım 7'deki sonuç dosyasının ilk satırında yazar.
+3. Kaydedin. **`APP_KEY` satırına dokunmayın.**
 
-Sonuç:
-- İlk satır `PHP 8.2.x` ise aşağıdaki komutlarda `PHP` yerine sadece `php` yazın.
-- Değilse, listede gördüğünüz klasöre göre tam yolu kullanın:
-  - `ea-php82` → `/opt/cpanel/ea-php82/root/usr/bin/php`
-  - `php82` → `/opt/alt/php82/usr/bin/php`
+## Adım 7 – Kurulum komutu
 
-> Aşağıdaki komutlarda geçen `PHP` kelimesini bu yolla değiştirin.
->
-> **Bu hosting için tespit edilen yol:** `/opt/alt/php82/usr/bin/php` (CLI, PHP 8.2.35, `pdo_pgsql` yüklü). Düz `php` komutu burada `cgi-fcgi` türünde açıldığı için kullanılmamalıdır.
-
-## Adım 6 – Tek seferlik kurulum komutları
-
-Yeni bir cron görevi ekleyin (Once Per Minute):
+cPanel → **Cron Jobs** → Common Settings: **Once Per Five Minutes** → Command:
 
 ```
-cd $HOME/kumbare-backend && (PHP artisan storage:link; PHP artisan config:cache; PHP artisan route:cache; PHP artisan about --only=environment) > $HOME/kumbare-kurulum.txt 2>&1
+cd $HOME/kumbare-backend && (hostname; /opt/alt/php82/usr/bin/php artisan config:cache; /opt/alt/php82/usr/bin/php artisan route:cache; /opt/alt/php82/usr/bin/php artisan view:cache) > $HOME/kumbare-kurulum.txt 2>&1
 ```
 
-1–2 dakika sonra `kumbare-kurulum.txt` dosyasını açın. "INFO … cached successfully" satırlarını ve `Environment … production` bilgisini görmelisiniz. **Ardından görevi silin.**
+5 dakika içinde ev klasöründe `kumbare-kurulum.txt` oluşur. İçinde sunucu adı ve üç "cached successfully" satırı görünmelidir. **Ardından görevi silin.**
 
-> **Önemli:** `.env` dosyasını sonradan değiştirirseniz bu adımı tekrarlamanız gerekir. Laravel ayarları önbellekten okur.
+- Dosyada "No such file or directory" yazıyorsa PHP yolu bu sunucuda farklıdır: komutlardaki `/opt/alt/php82/usr/bin/php` yerine `/opt/cpanel/ea-php82/root/usr/bin/php` yazın.
+- `.env` dosyasını sonradan her değiştirdiğinizde (ör. MAIL_HOST) bu adımı tekrarlayın.
 
-## Adım 7 – Platform yöneticisi hesabı
+## Adım 8 – Platform yöneticisi hesabı
 
-Yeni bir cron görevi ekleyin (Once Per Minute). E-posta, ad, soyad ve şifreyi kendi bilgilerinizle değiştirin:
-
-```
-cd $HOME/kumbare-backend && PHP artisan kumbare:create-admin --email='siz@ornek.com' --first-name='Ad' --last-name='Soyad' --password='EnAz12KarakterliSifre' > $HOME/kumbare-admin.txt 2>&1
-```
-
-- Şifre en az 12 karakter olmalı. **`%` ve `'` karakterlerini kullanmayın** (cron bunları özel karakter sayar).
-- 1–2 dakika sonra `kumbare-admin.txt` dosyasında "Platform yöneticisi oluşturuldu" yazmalı.
-- **Görevi hemen silin** ve `kumbare-admin.txt` dosyasını da silin. Şifre görev listesinde açık yazılı durur.
-
-## Adım 8 – Kalıcı zamanlanmış görev
-
-Bu görev **silinmeyecek**. Kampanya kapanışı, abonelik bitişi, sponsorluk dönemi ve popülerlik puanı bununla çalışır.
-
-Common Settings: **Once Per Five Minutes** (bu hosting en sık 5 dakikaya izin veriyor), Command:
+Yeni cron görevi (Once Per Five Minutes). E-posta, ad, soyad ve şifreyi kendi bilgilerinizle değiştirin:
 
 ```
-cd $HOME/kumbare-backend && PHP artisan schedule:run >> /dev/null 2>&1
+cd $HOME/kumbare-backend && /opt/alt/php82/usr/bin/php artisan kumbare:create-admin --email='siz@ornek.com' --first-name='Ad' --last-name='Soyad' --password='EnAz12KarakterliSifre' > $HOME/kumbare-admin.txt 2>&1
 ```
 
-> Zamanlanmış görevlerin saatleri 5'in katı olan dakikalara göre ayarlanmıştır (`routes/console.php`).
+- Şifre en az 12 karakter. **`%` ve `'` kullanmayın** (cron bunları özel karakter sayar).
+- `kumbare-admin.txt` içinde "Platform yöneticisi oluşturuldu" yazınca **görevi ve dosyayı hemen silin**; şifre görev listesinde açık yazılı durur.
 
-## Adım 9 – Test
+## Adım 9 – Kalıcı zamanlanmış görev
 
-Tarayıcıda açın:
+Bu görev **silinmez**. Common Settings: **Once Per Five Minutes**:
+
+```
+cd $HOME/kumbare-backend && /opt/alt/php82/usr/bin/php artisan schedule:run >> /dev/null 2>&1
+```
+
+> Zamanlanmış görevlerin saatleri 5'in katı olan dakikalara göre ayarlıdır (`routes/console.php`).
+
+## Adım 10 – Kontrol
 
 | Adres | Beklenen |
 |---|---|
-| https://kumbareapi.trthabercanli.com/up | Yeşil "Application up" sayfası |
-| https://kumbareapi.trthabercanli.com/api/v1/cities | 81 ilin listesi (JSON) |
-| https://kumbareapi.trthabercanli.com/api/v1/branches | Boş liste: `"data": []` (henüz restoran yok) |
-| https://kumbareapi.trthabercanli.com/.env | **Açılmamalı** (403 veya 404) |
+| https://kumbare.hakanegne.xyz/up | "Application up" sayfası |
+| https://kumbare.hakanegne.xyz | Ana sayfa |
+| https://kumbare.hakanegne.xyz/api/v1/cities | 81 ilin listesi (JSON) |
+| https://kumbare.hakanegne.xyz/uygulama/ana-sayfa | Müşteri uygulamasının giriş ekranı |
+| https://kumbare.hakanegne.xyz/panel/giris | Panel girişi (Adım 8'deki hesapla) |
+| https://kumbare.hakanegne.xyz/.env | **Açılmamalı** (403 veya 404) |
+
+---
+
+## İsteğe bağlı A – Örnek veriyle denemek
+
+Adım 8'den **sonra**, phpMyAdmin → Import ile `database/ornek-veri/01-ornek-veri.sql` … `07-ornek-veri.sql` dosyaları numara sırasıyla yüklenir (her biri yaklaşık 3,6 MB). Tüm örnek hesapların şifresi `Kumbare2026!`. Gerçek kullanıma geçmeden `99-ornek-veriyi-sil.sql` aynı yolla çalıştırılır; platform yöneticisi, kategoriler ve gerçek kayıtlar kalır.
+
+> Örnek kayıtların tarihleri Kasım 2026'dır; o aya ait kampanya, sponsorluk ve aboneliklerin bir bölümü süresi dolmuş görünür.
+
+## İsteğe bağlı B – Eski sitedeki verileri taşımak
+
+Yalnızca eski hosting hesabına (cPanel) hâlâ girilebiliyorsa. Örnek veri (A) ile **birlikte yapılmaz**.
+
+1. `deploy/tasima/pg-disa-aktar.php` dosyasını eski hesabın ev klasörüne yükleyin (`public` içine değil).
+2. Eski hesapta tek seferlik cron:
+   ```
+   cd $HOME/kumbare-backend && /opt/alt/php82/usr/bin/php $HOME/pg-disa-aktar.php $HOME/kumbare-veri.sql.gz > $HOME/aktarim.txt 2>&1
+   ```
+   Eski ve yeni site aynı cPanel hesabındaysa ve eski klasörün adını Adım 4'te değiştirdiyseniz `kumbare-backend` yerine `kumbare-backend-eski` yazın. Betik eski veritabanını yalnızca okur.
+3. `aktarim.txt` sonunda "Tamamlandı" yazınca görevi silin, `kumbare-veri.sql.gz` dosyasını bilgisayara indirin.
+4. Yeni sunucuda **Adım 3'ten sonra, Adım 8'den önce** phpMyAdmin → Import ile yükleyin. Yöneticiler dahil tüm hesaplar eski şifreleriyle gelir; Adım 8 gerekmez.
+5. Eski `kumbare-backend/public/uploads` ve `kumbare-backend/storage/app/private/dekontlar` klasörlerini yeni sunucuda aynı yerlere kopyalayın.
+6. `kumbare-veri.sql.gz` müşteri bilgilerini içerir: iki sunucudan ve bilgisayardan silin.
 
 ---
 
@@ -136,82 +131,45 @@ Tarayıcıda açın:
 | Belirti | Çözüm |
 |---|---|
 | 500 hatası | `kumbare-backend/storage/logs/` içindeki en yeni `laravel-….log` dosyasına bakın |
-| "could not find driver" | Adım 1'de `pdo_pgsql` açık değil |
-| Veritabanı bağlantı hatası | `.env` bilgilerini kontrol edin, sonra **Adım 6'yı tekrarlayın** |
-| `storage` ile ilgili izin hatası | File Manager → `storage` ve `bootstrap/cache` klasörlerine sağ tık → **Change Permissions** → 755 (alt klasörlerle birlikte) |
-| `/up` yerine klasör listesi veya 404 | Adım 3'teki Document Root `kumbare-backend/public` olmalı |
-
-## Web sitesi (kumbare.trthabercanli.com)
-
-Web sitesi aynı uygulamada çalışır; ikinci bir alan adı aynı klasöre bağlanır.
-
-1. cPanel → **Domains** → **Create A New Domain**: `kumbare.trthabercanli.com`, Share document root işaretsiz, Document Root: `kumbare-backend/public`.
-2. `.env` dosyasında:
-   ```
-   APP_URL=https://kumbare.trthabercanli.com
-   WEB_DOMAIN=kumbare.trthabercanli.com
-   ```
-   `APP_URL` şifre sıfırlama bağlantılarının adresidir; web sitesini göstermelidir.
-   `WEB_DOMAIN` tanımlıyken site yalnızca bu adreste açılır; API adresinde ana sayfa yerine API bilgisi döner ve arama motorları API adresini taramaz.
-3. Sunucuda `kumbare-backend/public/robots.txt` dosyası varsa silinmelidir (yerine uygulama kendi robots.txt'sini üretir).
-4. Önbellekleri yenileyin (tek seferlik cron):
-   ```
-   cd $HOME/kumbare-backend && (/opt/alt/php82/usr/bin/php artisan config:cache; /opt/alt/php82/usr/bin/php artisan route:cache; /opt/alt/php82/usr/bin/php artisan view:cache) > $HOME/kumbare-kurulum.txt 2>&1
-   ```
+| "could not find driver" | Adım 1'de `pdo_mysql` (veya `nd_pdo_mysql`) açık değil |
+| "Access denied for user" | `.env` veritabanı bilgileri yanlış ya da Adım 2'de yetki verilmemiş; düzeltip **Adım 7'yi tekrarlayın** |
+| Tablolar yüklenirken "SUPER privilege" / `log_bin_trust_function_creators` hatası (#1419) | Hosting tetikleyici oluşturmayı kapatmış; destek ekibinden veritabanınız için tetikleyici (trigger) izni isteyin |
+| `storage` ile ilgili izin hatası | `storage` ve `bootstrap/cache` klasörlerine **Change Permissions** → 755 (alt klasörlerle) |
+| "Index of /" veya 404 | Adım 5'teki Document Root `kumbare-backend/public` olmalı |
 
 ## Güncelleme (yeni sürüm yüklerken)
 
-### Tam paket (`kumbare-backend.zip`)
+### Tam paket (`kumbare-backend-mariadb.zip`)
 
 1. Yeni ZIP'i yükleyip **`.env` dosyası hariç** dosyaların üzerine açın. Yeni paketteki `.env`'i silin, mevcut `.env`'iniz kalsın.
-2. Adım 6'yı tekrarlayın.
+2. Adım 7'yi tekrarlayın.
 
 ### Küçük güncelleme paketleri (`guncelleme-N-....zip`)
 
 Bu paketlerde yalnızca değişen dosyalar, `kumbare-backend/...` klasör yapısıyla bulunur; `.env` içermez.
 
-1. cPanel → **File Manager** → ev klasörü (`/home/sozcpdjd`) → **Upload** ile ZIP'i yükleyin.
-2. ZIP'e sağ tık → **Extract** → hedef: `/home/sozcpdjd` → üzerine yazmayı onaylayın.
+1. cPanel → **File Manager** → ev klasörü → **Upload** ile ZIP'i yükleyin.
+2. ZIP'e sağ tık → **Extract** → hedef: ev klasörü → üzerine yazmayı onaylayın.
 3. Pakette **rota** değiştiyse (yeni sayfa/adres eklendiyse) önbelleği yenileyin — cPanel → **Cron Jobs** → **Once Per Five Minutes**:
    ```
-   cd /home/sozcpdjd/kumbare-backend && /opt/alt/php82/usr/bin/php artisan route:cache > /home/sozcpdjd/guncelleme.txt 2>&1 && /opt/alt/php82/usr/bin/php artisan view:cache >> /home/sozcpdjd/guncelleme.txt 2>&1
+   cd $HOME/kumbare-backend && (/opt/alt/php82/usr/bin/php artisan route:cache; /opt/alt/php82/usr/bin/php artisan view:cache) > $HOME/guncelleme.txt 2>&1
    ```
    5 dakika içinde `guncelleme.txt` oluşur; içinde iki "successfully" satırı görününce görevi **silin**. `.env` değiştiyse komutun başına `config:cache` da eklenir.
    Yalnızca görünüm, CSS/JS veya denetleyici değiştiyse cron gerekmez (görünümler kendiliğinden yenilenir); tarayıcıda Ctrl+F5 yeterlidir.
-4. Komutta `KULLANICI` gibi bir yer tutucu kalmamalı; ev klasörü yolu `/home/sozcpdjd`'dir.
+
+Yeni sunucudaki paket numaraları 26'dan başlar. 1–25 eski (PostgreSQL) sunucuya aittir ve yüklenmez; içerikleri git geçmişindedir.
 
 | Paket | İçerik | Cron |
 |---|---|---|
-| guncelleme-5-platform-yonetimi | Panel girişi + platform yönetimi `/yonetim` | route + view |
-| guncelleme-6-musteri-arama | (7'ye dahil) | — |
-| guncelleme-7-basvuru-formu | Başvuru formu bot tuzağı + müşteri arama (8'e dahil) | — |
-| guncelleme-8-grafikler | Platform genel bakış grafikleri | — |
-| guncelleme-9-genel-bakis-duzen | Genel bakış kutu düzeni | — |
-| guncelleme-10-isletme-grafikleri | İşletme grafikleri | — |
-| guncelleme-11-paket-odeme | Şube: Paket ve ödeme, Sponsorluk, Havale bildirimi | route + view |
-| guncelleme-12-hata-mesajlari | Web formu hata mesajları büyük harfle | — |
-| guncelleme-13-islem-ekrani | Şube: İşlem ekranı | route + view |
-| guncelleme-14-sube-genel-bakis | Şube: Genel bakış | route + view |
-| guncelleme-15-musteriler-duzeltmeler | Şube: Müşteriler, Düzeltmeler | route + view |
-| guncelleme-25-mobil-menu | Site: telefonda ☰ ile soldan kayan menü (kaydırma çubuğu kalktı) | — |
-| guncelleme-24-musteri-yonlendirme | Site: "Müşteriler için" menü düğmesi, ana sayfada üyelik kutusu ve bant etiketleri | — |
-| guncelleme-23-android-1.0.1 | Android APK 1.0.1 (23 MB) + `android.json` | — |
-| guncelleme-22-android-apk | Android APK 1.0.0 + `/mobil-uygulama` indirme kartı + `/indir` klasörü; manifest dosya türü | — |
-| guncelleme-21-mobil-uygulama | iPhone/Android web uygulaması `/uygulama` (PWA) + site sayfası `/mobil-uygulama`; ana sayfa ve menüde bağlantılar | route + view |
-| guncelleme-20-menu-kategori-silme | Menü: ürünü silinmiş kategori artık silinebiliyor | — |
-| guncelleme-19-isletme-paneli | İşletme yöneticisi paneli (genel bakış, şubeler, yöneticiler, menü, raporlar, abonelikler, bilgiler) | route + view |
-| guncelleme-18-sube-raporlari | Şube: Raporlar (+ 17'deki 403 sayfası) | route + view |
-| guncelleme-17-erisim-sayfasi | Yetkisiz sayfa (403) ekranı: hesap bilgisi + çıkış | — |
-| guncelleme-16-sube-ayarlari | Şube: Ödül oranı, Kampanyalar, Çalışanlar, Şube bilgileri/fotoğraflar, Değerlendirmeler, Bildirimler | **config** + route + view |
 
 ## Panel adresleri
 
 | Kim | Adres |
 |---|---|
-| Tüm panel kullanıcıları (giriş) | https://kumbare.trthabercanli.com/panel/giris |
-| Platform yöneticisi | https://kumbare.trthabercanli.com/yonetim |
-| İşletme (marka) yöneticisi | https://kumbare.trthabercanli.com/panel/isletme |
-| Şube yöneticisi / çalışan | https://kumbare.trthabercanli.com/panel/islem (yönetici ayrıca `/panel/genel-bakis`, `/panel/paket`, `/panel/sponsorluk`) |
+| Tüm panel kullanıcıları (giriş) | https://kumbare.hakanegne.xyz/panel/giris |
+| Platform yöneticisi | https://kumbare.hakanegne.xyz/yonetim |
+| İşletme (marka) yöneticisi | https://kumbare.hakanegne.xyz/panel/isletme |
+| Şube yöneticisi / çalışan | https://kumbare.hakanegne.xyz/panel/islem (yönetici ayrıca `/panel/genel-bakis`, `/panel/paket`, `/panel/sponsorluk`) |
 
 Şube fotoğrafları ve kampanya görselleri `kumbare-backend/public/uploads/` altına yazılır (herkese açık). Bu klasör güncelleme paketlerinde yoktur; silinmemeli ve üzerine yazılmamalıdır.
 
@@ -221,7 +179,7 @@ Havale dekontları sunucuda `kumbare-backend/storage/app/private/dekontlar/` alt
 
 - `.env` dosyası veritabanı şifresini ve uygulama anahtarını (`APP_KEY`) içerir. Kimseyle paylaşmayın.
 - `APP_KEY` değişirse oturumlar ve şifreli veriler geçersiz olur. Bir kez kurduktan sonra değiştirmeyin.
-- `deploy/kumbare-backend.zip` de bu anahtarı içerir. Kurulumdan sonra bilgisayarınızda güvenli tutun veya silin.
+- `deploy/kumbare-backend-mariadb.zip` de bu anahtarı içerir. Kurulumdan sonra bilgisayarınızda güvenli tutun veya silin.
 
 
 ## Web uygulaması (PWA) güncelleme
@@ -236,7 +194,7 @@ Müşteri uygulamasının iPhone/web sürümü `kumbare-backend/public/uygulama`
 
 Android uygulaması siteden indirilir: `kumbare-backend/public/indir/kumbare.apk`. Aynı klasördeki `android.json` en son sürümü tanımlar; telefondaki uygulama açılışta bu dosyaya bakar ve kendi sürümünden yeniyse "Yeni sürüm var" kutusunu gösterir.
 
-1. `mobile/app.json` içinde `version` (ör. 1.0.2) ve `android.versionCode` (bir artır) güncellenir.
+1. `mobile/app.json` içinde `version` (ör. 1.0.3) ve `android.versionCode` (bir artır) güncellenir.
 2. Derleme Expo bulutunda (EAS) yapılır; bilgisayardaki PowerShell'de:
    ```
    cd C:\claude-lessons\kumbare.com\mobile

@@ -9,8 +9,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://kumbareapi.trthabercanli.com/api/v1",
-        "EXPO_PUBLIC_SITE_URL": "https://kumbare.trthabercanli.com"
+        "EXPO_PUBLIC_API_URL": "https://kumbare.hakanegne.xyz/api/v1",
+        "EXPO_PUBLIC_SITE_URL": "https://kumbare.hakanegne.xyz"
       }
     }
   }

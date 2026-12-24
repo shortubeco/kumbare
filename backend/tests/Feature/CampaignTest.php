@@ -71,7 +71,7 @@ class CampaignTest extends TestCase
         $this->travelTo(Carbon::create(2026, 11, 14, 12)); // Cumartesi
         $branch = $this->makeBranch('10.00');
         $staff = $this->makeStaff($branch);
-        $weekday = $this->makeRateCampaign($branch, '15.00', ['weekdays' => '{1,2,3,4,5}']);
+        $weekday = $this->makeRateCampaign($branch, '15.00', ['weekdays' => '1,2,3,4,5']);
         $customer = $this->makeCustomer();
 
         $this->earnAs($staff, $customer, '100', $weekday->id)->assertStatus(422);

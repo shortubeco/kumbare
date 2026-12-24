@@ -33,19 +33,19 @@ class Campaign extends Model
             ->where('campaigns.ends_at', '>', $now);
     }
 
-    /** PostgreSQL SMALLINT[] değerini ("{1,2,3}") PHP dizisine çevirir. */
+    /** "1,2,3" biçimindeki gün listesini PHP dizisine çevirir (1 = Pazartesi; boş = her gün). */
     public function weekdayList(): array
     {
         $raw = $this->attributes['weekdays'] ?? null;
-        if ($raw === null || $raw === '' || $raw === '{}') {
+        if ($raw === null || $raw === '') {
             return [];
         }
 
-        return array_map('intval', explode(',', trim($raw, '{}')));
+        return array_map('intval', explode(',', $raw));
     }
 
     public function setWeekdayList(?array $days): void
     {
-        $this->attributes['weekdays'] = $days ? '{'.implode(',', array_map('intval', $days)).'}' : null;
+        $this->attributes['weekdays'] = $days ? implode(',', array_map('intval', $days)) : null;
     }
 }

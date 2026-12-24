@@ -46,7 +46,7 @@ class BranchController extends BaseController
             'stats' => DB::selectOne("SELECT
                     (SELECT COUNT(*) FROM wallets WHERE branch_id = ?) AS customers,
                     (SELECT COALESCE(SUM(balance), 0) FROM wallets WHERE branch_id = ?) AS balance,
-                    (SELECT COUNT(*) FROM wallet_transactions WHERE branch_id = ? AND created_at >= now() - interval '30 days') AS tx30,
+                    (SELECT COUNT(*) FROM wallet_transactions WHERE branch_id = ? AND created_at >= now() - INTERVAL 30 DAY) AS tx30,
                     (SELECT COUNT(*) FROM campaigns WHERE branch_id = ? AND status = 'active' AND starts_at <= now() AND ends_at > now()) AS campaigns",
                 [$b->id, $b->id, $b->id, $b->id]),
             'hasTransactions' => DB::table('wallet_transactions')->where('branch_id', $b->id)->exists(),

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Sql;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use Illuminate\Http\RedirectResponse;
@@ -27,8 +28,8 @@ class CustomerController extends AdminController
                 if (ctype_digit($q)) {
                     $w->orWhere('customer_no', (int) $q);
                 }
-                $w->orWhereRaw("lower(first_name || ' ' || last_name) LIKE ?", [$like])
-                    ->orWhereRaw('lower(email) LIKE ?', [$like]);
+                $w->orWhereRaw(Sql::searchable("CONCAT(first_name, ' ', last_name)").' LIKE ?', [$like])
+                    ->orWhereRaw(Sql::searchable('email').' LIKE ?', [$like]);
                 if (strlen($digits) >= 4) {
                     $w->orWhere('phone', 'LIKE', '%'.$digits.'%');
                 }

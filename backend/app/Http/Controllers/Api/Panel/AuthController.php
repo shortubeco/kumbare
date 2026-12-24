@@ -21,7 +21,7 @@ class AuthController extends Controller
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $user = PanelUser::query()->whereRaw('lower(email) = ?', [mb_strtolower($data['email'])])->first();
+        $user = PanelUser::query()->where('email', mb_strtolower($data['email']))->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             AuditLog::record(null, 'panel.login_failed', null, ['email' => mb_strtolower($data['email'])]);

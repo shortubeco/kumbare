@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresLocalTime;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 class PanelUser extends Authenticatable implements CanResetPasswordContract
 {
-    use CanResetPassword, HasApiTokens, Notifiable;
+    use CanResetPassword, HasApiTokens, Notifiable, StoresLocalTime;
 
     public const ROLE_PLATFORM_ADMIN = 'platform_admin';
     public const ROLE_BUSINESS_OWNER = 'business_owner';
@@ -29,8 +30,6 @@ class PanelUser extends Authenticatable implements CanResetPasswordContract
         self::PERM_LOOKUP, self::PERM_EARN, self::PERM_REDEEM,
         self::PERM_VIEW_CUSTOMERS, self::PERM_VIEW_REPORTS,
     ];
-
-    protected $dateFormat = 'Y-m-d H:i:sP';
 
     protected $fillable = [
         'role', 'business_id', 'branch_id', 'first_name', 'last_name',

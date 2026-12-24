@@ -171,7 +171,7 @@ class EarnService
         DB::statement(
             'INSERT INTO wallets (customer_id, branch_id, balance, total_earned, total_redeemed, created_at, updated_at)
              VALUES (?, ?, 0, 0, 0, now(), now())
-             ON CONFLICT (customer_id, branch_id) DO NOTHING',
+             ON DUPLICATE KEY UPDATE id = id',
             [$customer->id, $branch->id]
         );
 

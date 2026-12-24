@@ -193,7 +193,7 @@ Uygulama push bildirim ve periyodik arka plan isteği kullanmaz. Sunucudan veri 
 
 ## 7. Uygulama durumu (13 Kasım 2026)
 
-Dağıtım kararı (bkz. iş planı + CLAUDE.md): mağaza yok. **iPhone:** web uygulaması (PWA) — `https://kumbare.trthabercanli.com/uygulama/ana-sayfa`, Safari'de "Ana Ekrana Ekle". **Android:** siteden indirilen imzalı APK (`/indir/kumbare.apk`, EAS bulut derlemesi; sürüm bilgisi `/indir/android.json`, uygulama açılışta bakıp yeni sürüm varsa ana sayfa ve profilde "Yeni sürüm var" kutusu gösterir). Kurulum anlatımı sitede `/mobil-uygulama` (sitede "Müşteriler için" menüsünden ulaşılır).
+Dağıtım kararı (bkz. iş planı + CLAUDE.md): mağaza yok. **iPhone:** web uygulaması (PWA) — `https://kumbare.hakanegne.xyz/uygulama/ana-sayfa`, Safari'de "Ana Ekrana Ekle". **Android:** siteden indirilen imzalı APK (`/indir/kumbare.apk`, EAS bulut derlemesi; sürüm bilgisi `/indir/android.json`, uygulama açılışta bakıp yeni sürüm varsa ana sayfa ve profilde "Yeni sürüm var" kutusu gösterir). Kurulum anlatımı sitede `/mobil-uygulama` (sitede "Müşteriler için" menüsünden ulaşılır).
 
 | Adım | İçerik | Durum |
 |---|---|---|

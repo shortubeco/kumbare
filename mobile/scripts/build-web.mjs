@@ -6,8 +6,8 @@ import { cpSync, existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 
 const env = {
   ...process.env,
-  EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL_PROD ?? 'https://kumbareapi.trthabercanli.com/api/v1',
-  EXPO_PUBLIC_SITE_URL: process.env.EXPO_PUBLIC_SITE_URL_PROD ?? 'https://kumbare.trthabercanli.com',
+  EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL_PROD ?? 'https://kumbare.hakanegne.xyz/api/v1',
+  EXPO_PUBLIC_SITE_URL: process.env.EXPO_PUBLIC_SITE_URL_PROD ?? 'https://kumbare.hakanegne.xyz',
 };
 
 rmSync('dist-web', { recursive: true, force: true });

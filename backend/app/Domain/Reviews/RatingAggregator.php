@@ -11,7 +11,7 @@ class RatingAggregator
     public function refresh(Branch $branch): void
     {
         $row = DB::selectOne(
-            "SELECT COUNT(*) AS cnt, ROUND(AVG(score)::numeric, 1) AS avg
+            "SELECT COUNT(*) AS cnt, ROUND(CAST(SUM(score) AS DECIMAL(20,10)) / COUNT(*), 1) AS avg
              FROM reviews WHERE branch_id = ? AND status = 'published'",
             [$branch->id]
         );

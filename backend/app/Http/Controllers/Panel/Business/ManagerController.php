@@ -145,7 +145,7 @@ class ManagerController extends BaseController
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255', function ($attr, $value, $fail) use ($member) {
-                $exists = PanelUser::query()->whereRaw('lower(email) = ?', [$value])
+                $exists = PanelUser::query()->where('email', $value)
                     ->when($member, fn ($q) => $q->where('id', '<>', $member->id))->exists();
                 if ($exists) {
                     $fail('Bu e-posta adresiyle başka bir panel hesabı var.');

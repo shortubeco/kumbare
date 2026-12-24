@@ -32,7 +32,7 @@ class LoginController extends Controller
         ], [], ['email' => 'e-posta', 'password' => 'şifre']);
 
         $email = mb_strtolower($data['email']);
-        $user = PanelUser::query()->whereRaw('lower(email) = ?', [$email])->first();
+        $user = PanelUser::query()->where('email', $email)->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             AuditLog::record(null, 'panel.login_failed', null, ['email' => $email, 'channel' => 'web']);

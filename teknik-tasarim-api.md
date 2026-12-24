@@ -22,7 +22,7 @@
                                                     │
                                                     ▼
                                         ┌──────────────────────┐
-                                        │  PostgreSQL          │
+                                        │  MariaDB             │
                                         └──────────────────────┘
 ```
 
@@ -46,7 +46,7 @@ Push bildirim servisi (FCM vb.) **kullanılmaz.** Sunucu mobil uygulamaya hiçbi
 | PostGIS olmayabilir | "Yakındaki restoranlar" için Haversine hesabı SQL'de yapılır, bounding-box ön filtresiyle |
 | Dosya depolama | `storage/app/public` + `public/storage` bağlantısı; yükleme sırasında yeniden boyutlandırma |
 
-Gereken minimum ortam: PHP 8.2+, PostgreSQL 10+, cron erişimi, `pdo_pgsql`, `gd` veya `imagick`, `openssl`, `curl`.
+Gereken minimum ortam: PHP 8.2+, MariaDB 11.4, cron erişimi, `pdo_mysql`, `gd` veya `imagick`, `openssl`, `curl`.
 
 ---
 

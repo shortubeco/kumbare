@@ -80,7 +80,7 @@ class MonthlyCounterService
         DB::statement(
             'INSERT INTO monthly_branch_counters (branch_id, period, unique_customers, created_at, updated_at)
              VALUES (?, ?, 0, now(), now())
-             ON CONFLICT (branch_id, period) DO NOTHING',
+             ON DUPLICATE KEY UPDATE id = id',
             [$branch->id, $period]
         );
 

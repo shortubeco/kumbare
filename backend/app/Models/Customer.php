@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresLocalTime;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Auth\Passwords\CanResetPassword;
@@ -15,9 +16,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 class Customer extends Authenticatable implements CanResetPasswordContract
 {
-    use CanResetPassword, HasApiTokens, Notifiable, SoftDeletes;
-
-    protected $dateFormat = 'Y-m-d H:i:sP';
+    use CanResetPassword, HasApiTokens, Notifiable, SoftDeletes, StoresLocalTime;
 
     /** customer_no ve birth_date hiçbir zaman toplu atama ile değiştirilemez. */
     protected $fillable = [

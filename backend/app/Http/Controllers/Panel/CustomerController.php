@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Support\Sql;
 use App\Http\Controllers\Controller;
 use App\Models\ApprovalRequest;
 use App\Models\Customer;
@@ -21,7 +22,7 @@ use Illuminate\View\View;
 class CustomerController extends Controller
 {
     private const SORTS = [
-        'son' => 'last_tx DESC NULLS LAST',
+        'son' => 'last_tx DESC',
         'bakiye' => 'w.balance DESC',
         'kazanilan' => 'w.total_earned DESC',
         'islem' => 'tx_count DESC',
@@ -58,8 +59,8 @@ class CustomerController extends Controller
             if (ctype_digit($q)) {
                 $query->where('c.customer_no', (int) $q);
             } else {
-                $like = '%'.addcslashes(mb_strtolower($q), '%_\\').'%';
-                $query->whereRaw("lower(c.first_name || ' ' || c.last_name) LIKE ?", [$like]);
+                $like = Sql::searchTerm($q);
+                $query->whereRaw(Sql::searchable("CONCAT(c.first_name, ' ', c.last_name)").' LIKE ?', [$like]);
             }
         }
 

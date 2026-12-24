@@ -48,7 +48,7 @@ class MeController extends Controller
         }
         if (isset($data['email'])) {
             $data['email'] = mb_strtolower($data['email']);
-            if (Customer::withTrashed()->whereRaw('lower(email) = ?', [$data['email']])->where('id', '!=', $customer->id)->exists()) {
+            if (Customer::withTrashed()->where('email', $data['email'])->where('id', '!=', $customer->id)->exists()) {
                 throw ValidationException::withMessages(['email' => 'Bu e-posta adresi başka bir hesapta kayıtlı.']);
             }
         }

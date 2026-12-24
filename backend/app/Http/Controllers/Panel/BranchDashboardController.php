@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Support\Sql;
 use App\Domain\Billing\PlanResolver;
 use App\Domain\Counter\MonthlyCounterService;
 use App\Http\Controllers\Controller;
@@ -27,24 +28,24 @@ class BranchDashboardController extends Controller
             FROM wallets WHERE branch_id = ?', [$branch->id]);
 
         $tx = DB::selectOne("SELECT
-                COUNT(*) FILTER (WHERE created_at >= ?) AS today,
-                COUNT(*) FILTER (WHERE created_at >= ?) AS week,
-                COUNT(*) FILTER (WHERE created_at >= ?) AS month,
-                COALESCE(SUM(amount) FILTER (WHERE type = 'earn' AND created_at >= ?), 0) AS month_earned,
-                COALESCE(-SUM(amount) FILTER (WHERE type = 'redeem' AND created_at >= ?), 0) AS month_redeemed
+                COUNT(CASE WHEN created_at >= ? THEN 1 END) AS today,
+                COUNT(CASE WHEN created_at >= ? THEN 1 END) AS week,
+                COUNT(CASE WHEN created_at >= ? THEN 1 END) AS month,
+                COALESCE(SUM(CASE WHEN type = 'earn' AND created_at >= ? THEN amount END), 0) AS month_earned,
+                COALESCE(-SUM(CASE WHEN type = 'redeem' AND created_at >= ? THEN amount END), 0) AS month_redeemed
             FROM wallet_transactions WHERE branch_id = ? AND created_at >= ?",
             [$now->startOfDay(), $now->subDays(6)->startOfDay(), $monthStart, $monthStart, $monthStart, $branch->id, $now->subDays(31)]);
 
         // Bu ay ödül kazanan müşteriler (aylık sayaçla aynı ölçüt): ilk kez kazanan (yeni) / daha önce de kazanmış (tekrar gelen)
         $returning = DB::selectOne("SELECT
-                COUNT(*) FILTER (WHERE first_tx < ?) AS returning,
-                COUNT(*) FILTER (WHERE first_tx >= ?) AS new
+                COUNT(CASE WHEN first_tx < ? THEN 1 END) AS `returning`,
+                COUNT(CASE WHEN first_tx >= ? THEN 1 END) AS new
             FROM (SELECT customer_id, MIN(created_at) AS first_tx FROM wallet_transactions
                   WHERE branch_id = ? AND type = 'earn' GROUP BY customer_id
                   HAVING MAX(created_at) >= ?) x", [$monthStart, $monthStart, $branch->id, $monthStart]);
 
         $topCustomers = DB::select("SELECT c.customer_no, c.first_name, c.last_name, COUNT(t.id) AS cnt,
-                COALESCE(SUM(t.amount) FILTER (WHERE t.type = 'earn'), 0) AS earned, w.balance
+                COALESCE(SUM(CASE WHEN t.type = 'earn' THEN t.amount END), 0) AS earned, w.balance
             FROM wallet_transactions t
             JOIN customers c ON c.id = t.customer_id
             JOIN wallets w ON w.id = t.wallet_id
@@ -52,15 +53,15 @@ class BranchDashboardController extends Controller
             GROUP BY c.customer_no, c.first_name, c.last_name, w.balance
             ORDER BY cnt DESC, earned DESC LIMIT 10", [$branch->id, $now->subDays(30)]);
 
-        $daily = DB::select("SELECT d::date AS day, COUNT(t.id) AS cnt
-            FROM generate_series(?::date, ?::date, interval '1 day') d
-            LEFT JOIN wallet_transactions t ON t.branch_id = ? AND t.created_at >= d AND t.created_at < d + interval '1 day'
+        $daily = DB::select("SELECT d AS day, COUNT(t.id) AS cnt
+            FROM ".Sql::dateSeries('day', 'd')."
+            LEFT JOIN wallet_transactions t ON t.branch_id = ? AND t.created_at >= d AND t.created_at < d + INTERVAL 1 DAY
             GROUP BY d ORDER BY d", [$now->subDays(29)->toDateString(), $now->toDateString(), $branch->id]);
 
-        $monthly = DB::select("SELECT m::date AS month,
-                COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE branch_id = ? AND type = 'earn' AND created_at >= m AND created_at < m + interval '1 month'), 0) AS earned,
-                COALESCE((SELECT -SUM(amount) FROM wallet_transactions WHERE branch_id = ? AND type = 'redeem' AND created_at >= m AND created_at < m + interval '1 month'), 0) AS redeemed
-            FROM generate_series(?::date, ?::date, interval '1 month') m ORDER BY m",
+        $monthly = DB::select("SELECT m AS month,
+                COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE branch_id = ? AND type = 'earn' AND created_at >= m AND created_at < m + INTERVAL 1 MONTH), 0) AS earned,
+                COALESCE((SELECT -SUM(amount) FROM wallet_transactions WHERE branch_id = ? AND type = 'redeem' AND created_at >= m AND created_at < m + INTERVAL 1 MONTH), 0) AS redeemed
+            FROM ".Sql::dateSeries('month', 'm')." ORDER BY m",
             [$branch->id, $branch->id, $monthStart->subMonthsNoOverflow(5)->toDateString(), $monthStart->toDateString()]);
 
         return view('panel.dashboard', [

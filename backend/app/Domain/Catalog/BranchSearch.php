@@ -2,6 +2,7 @@
 
 namespace App\Domain\Catalog;
 
+use App\Support\Sql;
 use App\Models\Branch;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -76,10 +77,10 @@ class BranchSearch
             $query->where('branches.created_at', '>=', now()->subDays(30));
         }
         if (! empty($filters['q'])) {
-            $term = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_strtolower(trim($filters['q']))).'%';
+            $term = Sql::searchTerm($filters['q']);
             $query->where(function (Builder $q) use ($term) {
-                $q->whereRaw('lower(branches.name) LIKE ?', [$term])
-                    ->orWhereHas('business', fn (Builder $b) => $b->whereRaw('lower(name) LIKE ?', [$term]));
+                $q->whereRaw(Sql::searchable('branches.name').' LIKE ?', [$term])
+                    ->orWhereHas('business', fn (Builder $b) => $b->whereRaw(Sql::searchable('name').' LIKE ?', [$term]));
             });
         }
 
@@ -98,7 +99,7 @@ class BranchSearch
             'newest' => $query->orderByDesc('branches.created_at'),
             // 10'dan az değerlendirmesi olanlar sıralamaya girmez, listenin sonunda kalır.
             'score' => $query->orderByRaw(
-                '(branches.rating_count >= ?) DESC, branches.rating_avg DESC NULLS LAST, branches.rating_count DESC',
+                '(branches.rating_count >= ?) DESC, branches.rating_avg DESC, branches.rating_count DESC',
                 [self::MIN_REVIEWS_FOR_SCORE_RANKING]
             ),
             'most_reviewed' => $query->orderByDesc('branches.rating_count'),

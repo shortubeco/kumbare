@@ -55,7 +55,7 @@ const money = (cents) => (cents < 0 ? '-' : '') + Math.floor(Math.abs(cents) / 1
 const pad = (n) => String(n).padStart(2, '0');
 function ts(d) { // Türkiye saati (+03)
   const t = new Date(d.getTime() + 3 * 3600 * 1000);
-  return `'${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())} ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}+03'`;
+  return `'${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())} ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}'`;
 }
 function periodOf(d) {
   const t = new Date(d.getTime() + 3 * 3600 * 1000);
@@ -306,7 +306,7 @@ for (const br of branches) {
   let title; let desc; let rate = 'NULL'; let weekdays = 'NULL'; let newOnly = 'FALSE'; let bday = 'FALSE'; let type = 'rate_override';
   const base = br.rate;
   if (kind === 'announcement') { [title, desc] = pick(ANNOUNCEMENTS); type = 'announcement'; }
-  else if (kind === 'weekday') { const r = Math.min(10000, base + 500); rate = money(r); weekdays = "'{1,2,3,4,5}'"; title = `Hafta içi %${r / 100} ödül`; desc = 'Pazartesi–Cuma tüm harcamalarda geçerlidir.'; }
+  else if (kind === 'weekday') { const r = Math.min(10000, base + 500); rate = money(r); weekdays = "'1,2,3,4,5'"; title = `Hafta içi %${r / 100} ödül`; desc = 'Pazartesi–Cuma tüm harcamalarda geçerlidir.'; }
   else if (kind === 'new') { const r = Math.min(10000, base + 1000); rate = money(r); newOnly = 'TRUE'; title = `İlk ziyarete %${r / 100} ödül`; desc = 'Şubemizde ilk kez ödül kazanacak müşterilerimize özel.'; }
   else { const r = Math.min(10000, Math.max(2500, base + 1500)); rate = money(r); bday = 'TRUE'; title = `Doğum gününe özel %${r / 100} ödül`; desc = 'Doğum gününüzde gelin, size özel ödül oranından yararlanın.'; }
   if (!ended) runningCampaignBranches.add(br.id);
@@ -448,29 +448,30 @@ const counterRows = [...counters.entries()].map(([k, n], i) => {
 });
 
 // ---------------------------------------------------------------- SQL ifadeleri
-statements.push({ label: 'kontrol', sql: `DO $$
-BEGIN
+statements.push({ label: 'kontrol', sql: `DELIMITER $$
+BEGIN NOT ATOMIC
     IF (SELECT count(*) FROM districts) <> 973
-       OR (SELECT sum(id::bigint * city_id) FROM districts) <> ${districtChecksum} THEN
-        RAISE EXCEPTION 'Il/ilce verileri beklenen gibi degil. Once kumbare-il-ilce.sql yuklenmeli.';
+       OR (SELECT sum(id * city_id) FROM districts) <> ${districtChecksum} THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Il/ilce verileri beklenen gibi degil. Once kumbare-il-ilce.sql yuklenmeli.';
     END IF;
     IF EXISTS (SELECT 1 FROM businesses) OR EXISTS (SELECT 1 FROM customers) THEN
-        RAISE EXCEPTION 'Ornek veriler yalnizca bos veritabanina eklenebilir (isletme veya musteri tablosu dolu).';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ornek veriler yalnizca bos veritabanina eklenebilir (isletme veya musteri tablosu dolu).';
     END IF;
     -- Kategoriler ya hiç yok ya da daha önceki örnek yüklemesinden kalmış olmalı.
     IF EXISTS (SELECT 1 FROM categories)
        AND (SELECT count(*) FROM categories WHERE (id, slug) IN (${CATEGORIES.map((c, i) => `(${i + 1}, '${slugify(c[0])}')`).join(', ')})) <> ${CATEGORIES.length} THEN
-        RAISE EXCEPTION 'categories tablosunda ornek veriyle uyusmayan kayitlar var.';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'categories tablosunda ornek veriyle uyusmayan kayitlar var.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM panel_users WHERE role = 'platform_admin') THEN
-        RAISE EXCEPTION 'Once platform yoneticisi olusturulmali (kumbare:create-admin).';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Once platform yoneticisi olusturulmali (kumbare:create-admin).';
     END IF;
     IF EXISTS (SELECT 1 FROM panel_users WHERE id > ${PANEL_ID_OFFSET}) THEN
-        RAISE EXCEPTION 'panel_users tablosunda ${PANEL_ID_OFFSET} uzeri id zaten var.';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'panel_users tablosunda ${PANEL_ID_OFFSET} uzeri id zaten var.';
     END IF;
-END $$;` });
+END$$
+DELIMITER ;` });
 
-insert('categories', ['id', 'name', 'slug', 'sort_order', 'is_active', 'created_at', 'updated_at'], categoryRows, 'ON CONFLICT (id) DO NOTHING');
+insert('categories', ['id', 'name', 'slug', 'sort_order', 'is_active', 'created_at', 'updated_at'], categoryRows, 'ON DUPLICATE KEY UPDATE id = id');
 insert('businesses', ['id', 'name', 'slug', 'description', 'category_id', 'status', 'legal_name', 'tax_office', 'tax_number', 'approved_at', 'created_at', 'updated_at'], businessRows);
 insert('branches', ['id', 'business_id', 'name', 'slug', 'city_id', 'district_id', 'address', 'latitude', 'longitude', 'phone', 'description', 'reward_rate', 'reward_terms', 'status', 'created_at', 'updated_at'], branchRows);
 insert('branch_hours', ['branch_id', 'weekday', 'opens_at', 'closes_at', 'is_closed'], hourRows);
@@ -491,23 +492,20 @@ insert('review_replies', ['id', 'review_id', 'panel_user_id', 'body', 'created_a
 insert('favorites', ['customer_id', 'branch_id', 'created_at'], favoriteRows);
 
 statements.push({ label: 'son', sql: `-- Puan önbelleği
-UPDATE branches b SET rating_count = r.cnt, rating_avg = r.avg
-FROM (SELECT branch_id, COUNT(*) AS cnt, ROUND(AVG(score)::numeric, 1) AS avg FROM reviews WHERE status = 'published' GROUP BY branch_id) r
-WHERE r.branch_id = b.id;
+UPDATE branches b
+JOIN (SELECT branch_id, COUNT(*) AS cnt, ROUND(CAST(SUM(score) AS DECIMAL(20,10)) / COUNT(*), 1) AS avg FROM reviews WHERE status = 'published' GROUP BY branch_id) r
+  ON r.branch_id = b.id
+SET b.rating_count = r.cnt, b.rating_avg = r.avg;
 
 -- Popülerlik (son 30 gün)
-UPDATE branches b SET popularity_score = t.cnt
-FROM (SELECT branch_id, COUNT(*) AS cnt FROM wallet_transactions
-      WHERE created_at >= TIMESTAMPTZ '2026-11-11 12:00:00+03' - interval '30 days' AND type IN ('earn', 'redeem')
-      GROUP BY branch_id) t
-WHERE t.branch_id = b.id;
+UPDATE branches b
+JOIN (SELECT branch_id, COUNT(*) AS cnt FROM wallet_transactions
+      WHERE created_at >= '2026-11-11 12:00:00' - INTERVAL 30 DAY AND type IN ('earn', 'redeem')
+      GROUP BY branch_id) t ON t.branch_id = b.id
+SET b.popularity_score = t.cnt;
 
 -- Müşteri numarası sayacı
-UPDATE customer_no_counter SET last_value = GREATEST(last_value, ${CUSTOMER_COUNT}) WHERE id = 1;
-
--- Sequence'leri en büyük id'nin ötesine al
-${['categories', 'businesses', 'branches', 'branch_hours', 'panel_users', 'menu_categories', 'menu_items', 'campaigns', 'sponsorships', 'subscriptions', 'customers', 'wallets', 'approval_requests', 'wallet_transactions', 'monthly_branch_customers', 'monthly_branch_counters', 'reviews', 'review_replies', 'favorites']
-    .map((t) => `SELECT setval(pg_get_serial_sequence('${t}', 'id'), GREATEST((SELECT COALESCE(MAX(id), 0) FROM ${t}), 1));`).join('\n')}` });
+UPDATE customer_no_counter SET \`last_value\` = GREATEST(\`last_value\`, ${CUSTOMER_COUNT}) WHERE id = 1;` });
 
 // ---------------------------------------------------------------- dosyalara bölme
 for (const f of readdirSync(HERE)) if (/^\d\d-ornek-veri\.sql$/.test(f)) unlinkSync(join(HERE, f));
@@ -522,7 +520,7 @@ if (current.length) files.push(current);
 
 files.forEach((group, i) => {
   const labels = [...new Set(group.map((s) => s.label))].join(', ');
-  const header = `-- Kumbare örnek veri — dosya ${i + 1}/${files.length}\n-- İçerik: ${labels}\n-- Dosyaları numara sırasıyla yükleyin. Hepsinin şifresi: Kumbare2026!\n\nBEGIN;\nSET client_encoding = 'UTF8';\n\n`;
+  const header = `-- Kumbare örnek veri — dosya ${i + 1}/${files.length}\n-- İçerik: ${labels}\n-- Dosyaları numara sırasıyla yükleyin. Hepsinin şifresi: Kumbare2026!\n\nSET NAMES utf8mb4;\nSTART TRANSACTION;\n\n`;
   writeFileSync(join(HERE, `${String(i + 1).padStart(2, '0')}-ornek-veri.sql`), header + group.map((s) => s.sql).join('\n\n') + '\n\nCOMMIT;\n', 'utf8');
 });
 

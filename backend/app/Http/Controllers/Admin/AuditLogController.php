@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Sql;
 use App\Models\AuditLog;
 use App\Models\PanelUser;
 use Carbon\Carbon;
@@ -25,7 +26,7 @@ class AuditLogController extends AdminController
             $query->where('action', 'LIKE', addcslashes($action, '%_\\').'%');
         }
         if ($actor !== '') {
-            $ids = PanelUser::query()->whereRaw('lower(email) LIKE ?', [$this->like($actor)])->pluck('id');
+            $ids = PanelUser::query()->whereRaw(Sql::searchable('email').' LIKE ?', [$this->like($actor)])->pluck('id');
             $query->where('actor_type', 'panel_user')->whereIn('actor_id', $ids);
         }
         if ($from) {

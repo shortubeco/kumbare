@@ -37,8 +37,7 @@ class HomeController extends Controller
                     'branches' => $search->query(['category' => $c->id])
                         ->where('branches.rating_count', '>', 0)
                         ->reorder()
-                        ->orderByRaw('(branches.rating_count / (branches.rating_count + 5.0)) * branches.rating_avg
-                                      + (5.0 / (branches.rating_count + 5.0)) * 7.5 DESC')
+                        ->orderByRaw('(branches.rating_count * branches.rating_avg + 5 * 7.5) / (branches.rating_count + 5e0) DESC')
                         ->orderBy('branches.id')
                         ->limit(5)->get(),
                 ])

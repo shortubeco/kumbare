@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Sql;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -30,37 +31,37 @@ class DashboardController extends AdminController
         $tx = DB::selectOne("SELECT COUNT(*) AS cnt,
                 COALESCE(SUM(CASE WHEN type = 'earn' THEN amount END), 0) AS earned,
                 COALESCE(-SUM(CASE WHEN type = 'redeem' THEN amount END), 0) AS redeemed,
-                COUNT(*) FILTER (WHERE created_at >= ?) AS cnt30
+                COUNT(CASE WHEN created_at >= ? THEN 1 END) AS cnt30
             FROM wallet_transactions", [$now->subDays(30)]);
 
         $balance = DB::table('wallets')->sum('balance');
 
         // ---- Grafik verileri (boş günler/aylar sıfırla doldurulur)
         $dayFrom = $now->startOfDay()->subDays(29);
-        $daily = DB::select("SELECT d::date AS day, COUNT(t.id) AS cnt
-            FROM generate_series(?::date, ?::date, interval '1 day') d
-            LEFT JOIN wallet_transactions t ON t.created_at >= d AND t.created_at < d + interval '1 day'
+        $daily = DB::select("SELECT d AS day, COUNT(t.id) AS cnt
+            FROM ".Sql::dateSeries('day', 'd')."
+            LEFT JOIN wallet_transactions t ON t.created_at >= d AND t.created_at < d + INTERVAL 1 DAY
             GROUP BY d ORDER BY d", [$dayFrom->toDateString(), $now->toDateString()]);
 
         $monthFrom = $now->startOfMonth()->subMonthsNoOverflow(5);
-        $monthly = DB::select("SELECT m::date AS month,
-                COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE type = 'earn' AND created_at >= m AND created_at < m + interval '1 month'), 0) AS earned,
-                COALESCE((SELECT -SUM(amount) FROM wallet_transactions WHERE type = 'redeem' AND created_at >= m AND created_at < m + interval '1 month'), 0) AS redeemed,
-                (SELECT COUNT(*) FROM customers WHERE created_at >= m AND created_at < m + interval '1 month') AS new_customers,
-                COALESCE((SELECT SUM(amount) FROM payment_notifications WHERE status = 'approved' AND purpose = 'subscription' AND reviewed_at >= m AND reviewed_at < m + interval '1 month'), 0) AS rev_sub,
-                COALESCE((SELECT SUM(amount) FROM payment_notifications WHERE status = 'approved' AND purpose = 'sponsorship' AND reviewed_at >= m AND reviewed_at < m + interval '1 month'), 0) AS rev_spo
-            FROM generate_series(?::date, ?::date, interval '1 month') m ORDER BY m", [$monthFrom->toDateString(), $now->startOfMonth()->toDateString()]);
+        $monthly = DB::select("SELECT m AS month,
+                COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE type = 'earn' AND created_at >= m AND created_at < m + INTERVAL 1 MONTH), 0) AS earned,
+                COALESCE((SELECT -SUM(amount) FROM wallet_transactions WHERE type = 'redeem' AND created_at >= m AND created_at < m + INTERVAL 1 MONTH), 0) AS redeemed,
+                (SELECT COUNT(*) FROM customers WHERE created_at >= m AND created_at < m + INTERVAL 1 MONTH) AS new_customers,
+                COALESCE((SELECT SUM(amount) FROM payment_notifications WHERE status = 'approved' AND purpose = 'subscription' AND reviewed_at >= m AND reviewed_at < m + INTERVAL 1 MONTH), 0) AS rev_sub,
+                COALESCE((SELECT SUM(amount) FROM payment_notifications WHERE status = 'approved' AND purpose = 'sponsorship' AND reviewed_at >= m AND reviewed_at < m + INTERVAL 1 MONTH), 0) AS rev_spo
+            FROM ".Sql::dateSeries('month', 'm')." ORDER BY m", [$monthFrom->toDateString(), $now->startOfMonth()->toDateString()]);
 
         // ---- İşletme grafikleri
         // Aylık yeni işletme (başvuru tarihi) ve yeni şube; ay sonundaki Profesyonel şube sayısı.
         // İptal edilen abonelikler hatalı aktivasyon sayıldığı için hesaba katılmaz.
-        $bizMonthly = DB::select("SELECT m::date AS month,
-                (SELECT COUNT(*) FROM businesses WHERE status NOT IN ('pending', 'rejected') AND created_at >= m AND created_at < m + interval '1 month') AS new_businesses,
-                (SELECT COUNT(*) FROM branches WHERE status <> 'deleted' AND created_at >= m AND created_at < m + interval '1 month') AS new_branches,
+        $bizMonthly = DB::select("SELECT m AS month,
+                (SELECT COUNT(*) FROM businesses WHERE status NOT IN ('pending', 'rejected') AND created_at >= m AND created_at < m + INTERVAL 1 MONTH) AS new_businesses,
+                (SELECT COUNT(*) FROM branches WHERE status <> 'deleted' AND created_at >= m AND created_at < m + INTERVAL 1 MONTH) AS new_branches,
                 (SELECT COUNT(DISTINCT branch_id) FROM subscriptions
                   WHERE status IN ('active', 'expired')
-                    AND starts_at <= LEAST(m + interval '1 month', now()) AND ends_at > LEAST(m + interval '1 month', now())) AS pro_branches
-            FROM generate_series(?::date, ?::date, interval '1 month') m ORDER BY m", [$monthFrom->toDateString(), $now->startOfMonth()->toDateString()]);
+                    AND starts_at <= LEAST(m + INTERVAL 1 MONTH, now()) AND ends_at > LEAST(m + INTERVAL 1 MONTH, now())) AS pro_branches
+            FROM ".Sql::dateSeries('month', 'm')." ORDER BY m", [$monthFrom->toDateString(), $now->startOfMonth()->toDateString()]);
 
         $topBranches = DB::select("SELECT b.id, b.name, bu.id AS business_id, bu.name AS business_name, c.name AS city, COUNT(*) AS cnt
             FROM wallet_transactions t

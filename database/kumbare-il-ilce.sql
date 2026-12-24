@@ -5,12 +5,11 @@
 --
 -- Kullanım: kumbare-schema.sql çalıştırıldıktan SONRA bir kez çalıştırın.
 -- cities.id plaka koduyla aynıdır (01 Adana -> id 1).
--- Tekrar çalıştırılırsa mevcut kayıtlar atlanır (ON CONFLICT DO NOTHING).
+-- Tekrar çalıştırılırsa mevcut kayıtlar atlanır (ON DUPLICATE KEY).
 -- =====================================================================
 
-BEGIN;
-
-SET client_encoding = 'UTF8';
+SET NAMES utf8mb4;
+START TRANSACTION;
 
 -- İller (id = plaka kodu)
 INSERT INTO cities (id, name, slug, plate_code) VALUES
@@ -95,10 +94,8 @@ INSERT INTO cities (id, name, slug, plate_code) VALUES
     (79, 'Kilis', 'kilis', 79),
     (80, 'Osmaniye', 'osmaniye', 80),
     (81, 'Düzce', 'duzce', 81)
-ON CONFLICT (id) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
--- id'ler elle verildiği için sequence ileri alınır
-SELECT setval(pg_get_serial_sequence('cities', 'id'), (SELECT MAX(id) FROM cities));
 
 -- İlçeler
 -- 01 Adana (15 ilçe)
@@ -118,7 +115,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (1, 'Tufanbeyli', 'tufanbeyli'),
     (1, 'Yumurtalık', 'yumurtalik'),
     (1, 'Yüreğir', 'yuregir')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 02 Adıyaman (9 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -131,7 +128,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (2, 'Samsat', 'samsat'),
     (2, 'Sincik', 'sincik'),
     (2, 'Tut', 'tut')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 03 Afyonkarahisar (18 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -153,7 +150,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (3, 'Sinanpaşa', 'sinanpasa'),
     (3, 'Sultandağı', 'sultandagi'),
     (3, 'Şuhut', 'suhut')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 04 Ağrı (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -165,7 +162,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (4, 'Patnos', 'patnos'),
     (4, 'Taşlıçay', 'taslicay'),
     (4, 'Tutak', 'tutak')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 05 Amasya (7 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -176,7 +173,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (5, 'Merzifon', 'merzifon'),
     (5, 'Suluova', 'suluova'),
     (5, 'Taşova', 'tasova')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 06 Ankara (25 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -205,7 +202,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (6, 'Sincan', 'sincan'),
     (6, 'Şereflikoçhisar', 'sereflikochisar'),
     (6, 'Yenimahalle', 'yenimahalle')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 07 Antalya (19 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -228,7 +225,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (7, 'Manavgat', 'manavgat'),
     (7, 'Muratpaşa', 'muratpasa'),
     (7, 'Serik', 'serik')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 08 Artvin (9 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -241,7 +238,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (8, 'Murgul', 'murgul'),
     (8, 'Şavşat', 'savsat'),
     (8, 'Yusufeli', 'yusufeli')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 09 Aydın (17 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -262,7 +259,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (9, 'Söke', 'soke'),
     (9, 'Sultanhisar', 'sultanhisar'),
     (9, 'Yenipazar', 'yenipazar')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 10 Balıkesir (20 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -286,7 +283,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (10, 'Savaştepe', 'savastepe'),
     (10, 'Sındırgı', 'sindirgi'),
     (10, 'Susurluk', 'susurluk')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 11 Bilecik (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -298,7 +295,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (11, 'Pazaryeri', 'pazaryeri'),
     (11, 'Söğüt', 'sogut'),
     (11, 'Yenipazar', 'yenipazar')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 12 Bingöl (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -310,7 +307,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (12, 'Solhan', 'solhan'),
     (12, 'Yayladere', 'yayladere'),
     (12, 'Yedisu', 'yedisu')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 13 Bitlis (7 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -321,7 +318,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (13, 'Merkez', 'merkez'),
     (13, 'Mutki', 'mutki'),
     (13, 'Tatvan', 'tatvan')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 14 Bolu (9 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -334,7 +331,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (14, 'Mudurnu', 'mudurnu'),
     (14, 'Seben', 'seben'),
     (14, 'Yeniçağa', 'yenicaga')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 15 Burdur (11 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -349,7 +346,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (15, 'Merkez', 'merkez'),
     (15, 'Tefenni', 'tefenni'),
     (15, 'Yeşilova', 'yesilova')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 16 Bursa (17 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -370,7 +367,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (16, 'Osmangazi', 'osmangazi'),
     (16, 'Yenişehir', 'yenisehir'),
     (16, 'Yıldırım', 'yildirim')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 17 Çanakkale (12 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -386,7 +383,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (17, 'Lapseki', 'lapseki'),
     (17, 'Merkez', 'merkez'),
     (17, 'Yenice', 'yenice')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 18 Çankırı (12 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -402,7 +399,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (18, 'Orta', 'orta'),
     (18, 'Şabanözü', 'sabanozu'),
     (18, 'Yapraklı', 'yaprakli')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 19 Çorum (14 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -420,7 +417,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (19, 'Osmancık', 'osmancik'),
     (19, 'Sungurlu', 'sungurlu'),
     (19, 'Uğurludağ', 'ugurludag')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 20 Denizli (19 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -443,7 +440,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (20, 'Sarayköy', 'saraykoy'),
     (20, 'Serinhisar', 'serinhisar'),
     (20, 'Tavas', 'tavas')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 21 Diyarbakır (17 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -464,7 +461,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (21, 'Silvan', 'silvan'),
     (21, 'Sur', 'sur'),
     (21, 'Yenişehir', 'yenisehir')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 22 Edirne (9 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -477,7 +474,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (22, 'Merkez', 'merkez'),
     (22, 'Süloğlu', 'suloglu'),
     (22, 'Uzunköprü', 'uzunkopru')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 23 Elazığ (11 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -492,7 +489,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (23, 'Merkez', 'merkez'),
     (23, 'Palu', 'palu'),
     (23, 'Sivrice', 'sivrice')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 24 Erzincan (9 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -505,7 +502,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (24, 'Refahiye', 'refahiye'),
     (24, 'Tercan', 'tercan'),
     (24, 'Üzümlü', 'uzumlu')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 25 Erzurum (20 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -529,7 +526,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (25, 'Tortum', 'tortum'),
     (25, 'Uzundere', 'uzundere'),
     (25, 'Yakutiye', 'yakutiye')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 26 Eskişehir (14 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -547,7 +544,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (26, 'Seyitgazi', 'seyitgazi'),
     (26, 'Sivrihisar', 'sivrihisar'),
     (26, 'Tepebaşı', 'tepebasi')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 27 Gaziantep (9 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -560,7 +557,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (27, 'Şahinbey', 'sahinbey'),
     (27, 'Şehitkamil', 'sehitkamil'),
     (27, 'Yavuzeli', 'yavuzeli')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 28 Giresun (16 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -580,7 +577,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (28, 'Şebinkarahisar', 'sebinkarahisar'),
     (28, 'Tirebolu', 'tirebolu'),
     (28, 'Yağlıdere', 'yaglidere')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 29 Gümüşhane (6 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -590,7 +587,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (29, 'Merkez', 'merkez'),
     (29, 'Şiran', 'siran'),
     (29, 'Torul', 'torul')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 30 Hakkari (5 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -599,7 +596,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (30, 'Merkez', 'merkez'),
     (30, 'Şemdinli', 'semdinli'),
     (30, 'Yüksekova', 'yuksekova')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 31 Hatay (15 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -618,7 +615,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (31, 'Reyhanlı', 'reyhanli'),
     (31, 'Samandağ', 'samandag'),
     (31, 'Yayladağı', 'yayladagi')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 32 Isparta (13 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -635,7 +632,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (32, 'Uluborlu', 'uluborlu'),
     (32, 'Yalvaç', 'yalvac'),
     (32, 'Yenişarbademli', 'yenisarbademli')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 33 Mersin (13 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -652,7 +649,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (33, 'Tarsus', 'tarsus'),
     (33, 'Toroslar', 'toroslar'),
     (33, 'Yenişehir', 'yenisehir')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 34 İstanbul (39 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -695,7 +692,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (34, 'Ümraniye', 'umraniye'),
     (34, 'Üsküdar', 'uskudar'),
     (34, 'Zeytinburnu', 'zeytinburnu')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 35 İzmir (30 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -729,7 +726,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (35, 'Tire', 'tire'),
     (35, 'Torbalı', 'torbali'),
     (35, 'Urla', 'urla')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 36 Kars (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -741,7 +738,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (36, 'Sarıkamış', 'sarikamis'),
     (36, 'Selim', 'selim'),
     (36, 'Susuz', 'susuz')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 37 Kastamonu (20 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -765,7 +762,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (37, 'Şenpazar', 'senpazar'),
     (37, 'Taşköprü', 'taskopru'),
     (37, 'Tosya', 'tosya')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 38 Kayseri (16 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -785,7 +782,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (38, 'Tomarza', 'tomarza'),
     (38, 'Yahyalı', 'yahyali'),
     (38, 'Yeşilhisar', 'yesilhisar')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 39 Kırklareli (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -797,7 +794,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (39, 'Pehlivanköy', 'pehlivankoy'),
     (39, 'Pınarhisar', 'pinarhisar'),
     (39, 'Vize', 'vize')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 40 Kırşehir (7 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -808,7 +805,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (40, 'Kaman', 'kaman'),
     (40, 'Merkez', 'merkez'),
     (40, 'Mucur', 'mucur')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 41 Kocaeli (12 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -824,7 +821,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (41, 'Karamürsel', 'karamursel'),
     (41, 'Kartepe', 'kartepe'),
     (41, 'Körfez', 'korfez')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 42 Konya (31 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -859,7 +856,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (42, 'Tuzlukçu', 'tuzlukcu'),
     (42, 'Yalıhüyük', 'yalihuyuk'),
     (42, 'Yunak', 'yunak')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 43 Kütahya (13 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -876,7 +873,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (43, 'Simav', 'simav'),
     (43, 'Şaphane', 'saphane'),
     (43, 'Tavşanlı', 'tavsanli')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 44 Malatya (13 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -893,7 +890,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (44, 'Pütürge', 'puturge'),
     (44, 'Yazıhan', 'yazihan'),
     (44, 'Yeşilyurt', 'yesilyurt')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 45 Manisa (17 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -914,7 +911,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (45, 'Şehzadeler', 'sehzadeler'),
     (45, 'Turgutlu', 'turgutlu'),
     (45, 'Yunusemre', 'yunusemre')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 46 Kahramanmaraş (11 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -929,7 +926,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (46, 'Onikişubat', 'onikisubat'),
     (46, 'Pazarcık', 'pazarcik'),
     (46, 'Türkoğlu', 'turkoglu')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 47 Mardin (10 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -943,7 +940,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (47, 'Ömerli', 'omerli'),
     (47, 'Savur', 'savur'),
     (47, 'Yeşilli', 'yesilli')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 48 Muğla (13 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -960,7 +957,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (48, 'Seydikemer', 'seydikemer'),
     (48, 'Ula', 'ula'),
     (48, 'Yatağan', 'yatagan')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 49 Muş (6 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -970,7 +967,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (49, 'Malazgirt', 'malazgirt'),
     (49, 'Merkez', 'merkez'),
     (49, 'Varto', 'varto')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 50 Nevşehir (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -982,7 +979,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (50, 'Kozaklı', 'kozakli'),
     (50, 'Merkez', 'merkez'),
     (50, 'Ürgüp', 'urgup')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 51 Niğde (6 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -992,7 +989,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (51, 'Çiftlik', 'ciftlik'),
     (51, 'Merkez', 'merkez'),
     (51, 'Ulukışla', 'ulukisla')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 52 Ordu (19 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1015,7 +1012,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (52, 'Perşembe', 'persembe'),
     (52, 'Ulubey', 'ulubey'),
     (52, 'Ünye', 'unye')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 53 Rize (12 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1031,7 +1028,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (53, 'Kalkandere', 'kalkandere'),
     (53, 'Merkez', 'merkez'),
     (53, 'Pazar', 'pazar')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 54 Sakarya (16 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1051,7 +1048,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (54, 'Serdivan', 'serdivan'),
     (54, 'Söğütlü', 'sogutlu'),
     (54, 'Taraklı', 'tarakli')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 55 Samsun (17 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1072,7 +1069,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (55, 'Terme', 'terme'),
     (55, 'Vezirköprü', 'vezirkopru'),
     (55, 'Yakakent', 'yakakent')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 56 Siirt (7 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1083,7 +1080,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (56, 'Pervari', 'pervari'),
     (56, 'Şirvan', 'sirvan'),
     (56, 'Tillo', 'tillo')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 57 Sinop (9 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1096,7 +1093,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (57, 'Merkez', 'merkez'),
     (57, 'Saraydüzü', 'sarayduzu'),
     (57, 'Türkeli', 'turkeli')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 58 Sivas (17 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1117,7 +1114,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (58, 'Ulaş', 'ulas'),
     (58, 'Yıldızeli', 'yildizeli'),
     (58, 'Zara', 'zara')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 59 Tekirdağ (11 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1132,7 +1129,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (59, 'Saray', 'saray'),
     (59, 'Süleymanpaşa', 'suleymanpasa'),
     (59, 'Şarköy', 'sarkoy')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 60 Tokat (12 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1148,7 +1145,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (60, 'Turhal', 'turhal'),
     (60, 'Yeşilyurt', 'yesilyurt'),
     (60, 'Zile', 'zile')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 61 Trabzon (18 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1170,7 +1167,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (61, 'Tonya', 'tonya'),
     (61, 'Vakfıkebir', 'vakfikebir'),
     (61, 'Yomra', 'yomra')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 62 Tunceli (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1182,7 +1179,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (62, 'Ovacık', 'ovacik'),
     (62, 'Pertek', 'pertek'),
     (62, 'Pülümür', 'pulumur')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 63 Şanlıurfa (13 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1199,7 +1196,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (63, 'Siverek', 'siverek'),
     (63, 'Suruç', 'suruc'),
     (63, 'Viranşehir', 'viransehir')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 64 Uşak (6 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1209,7 +1206,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (64, 'Merkez', 'merkez'),
     (64, 'Sivaslı', 'sivasli'),
     (64, 'Ulubey', 'ulubey')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 65 Van (13 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1226,7 +1223,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (65, 'Özalp', 'ozalp'),
     (65, 'Saray', 'saray'),
     (65, 'Tuşba', 'tusba')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 66 Yozgat (14 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1244,7 +1241,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (66, 'Şefaatli', 'sefaatli'),
     (66, 'Yenifakılı', 'yenifakili'),
     (66, 'Yerköy', 'yerkoy')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 67 Zonguldak (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1256,7 +1253,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (67, 'Kilimli', 'kilimli'),
     (67, 'Kozlu', 'kozlu'),
     (67, 'Merkez', 'merkez')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 68 Aksaray (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1268,14 +1265,14 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (68, 'Ortaköy', 'ortakoy'),
     (68, 'Sarıyahşi', 'sariyahsi'),
     (68, 'Sultanhanı', 'sultanhani')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 69 Bayburt (3 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
     (69, 'Aydıntepe', 'aydintepe'),
     (69, 'Demirözü', 'demirozu'),
     (69, 'Merkez', 'merkez')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 70 Karaman (6 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1285,7 +1282,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (70, 'Kazımkarabekir', 'kazimkarabekir'),
     (70, 'Merkez', 'merkez'),
     (70, 'Sarıveliler', 'sariveliler')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 71 Kırıkkale (9 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1298,7 +1295,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (71, 'Merkez', 'merkez'),
     (71, 'Sulakyurt', 'sulakyurt'),
     (71, 'Yahşihan', 'yahsihan')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 72 Batman (6 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1308,7 +1305,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (72, 'Kozluk', 'kozluk'),
     (72, 'Merkez', 'merkez'),
     (72, 'Sason', 'sason')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 73 Şırnak (7 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1319,7 +1316,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (73, 'Merkez', 'merkez'),
     (73, 'Silopi', 'silopi'),
     (73, 'Uludere', 'uludere')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 74 Bartın (4 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1327,7 +1324,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (74, 'Kurucaşile', 'kurucasile'),
     (74, 'Merkez', 'merkez'),
     (74, 'Ulus', 'ulus')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 75 Ardahan (6 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1337,7 +1334,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (75, 'Hanak', 'hanak'),
     (75, 'Merkez', 'merkez'),
     (75, 'Posof', 'posof')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 76 Iğdır (4 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1345,7 +1342,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (76, 'Karakoyunlu', 'karakoyunlu'),
     (76, 'Merkez', 'merkez'),
     (76, 'Tuzluca', 'tuzluca')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 77 Yalova (6 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1355,7 +1352,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (77, 'Çiftlikköy', 'ciftlikkoy'),
     (77, 'Merkez', 'merkez'),
     (77, 'Termal', 'termal')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 78 Karabük (6 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1365,7 +1362,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (78, 'Ovacık', 'ovacik'),
     (78, 'Safranbolu', 'safranbolu'),
     (78, 'Yenice', 'yenice')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 79 Kilis (4 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1373,7 +1370,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (79, 'Merkez', 'merkez'),
     (79, 'Musabeyli', 'musabeyli'),
     (79, 'Polateli', 'polateli')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 80 Osmaniye (7 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1384,7 +1381,7 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (80, 'Merkez', 'merkez'),
     (80, 'Sumbas', 'sumbas'),
     (80, 'Toprakkale', 'toprakkale')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 -- 81 Düzce (8 ilçe)
 INSERT INTO districts (city_id, name, slug) VALUES
@@ -1396,6 +1393,6 @@ INSERT INTO districts (city_id, name, slug) VALUES
     (81, 'Kaynaşlı', 'kaynasli'),
     (81, 'Merkez', 'merkez'),
     (81, 'Yığılca', 'yigilca')
-ON CONFLICT (city_id, slug) DO NOTHING;
+ON DUPLICATE KEY UPDATE id = id;
 
 COMMIT;

@@ -74,7 +74,7 @@ class BusinessApplicationController extends Controller
         ]);
 
         $email = mb_strtolower($data['email']);
-        if (PanelUser::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
+        if (PanelUser::query()->where('email', $email)->exists()) {
             return back()->withInput()->withErrors(['email' => 'Bu e-posta adresiyle daha önce başvuru yapılmış.']);
         }
 

@@ -227,7 +227,7 @@ Platform yöneticisi müşteri bakiyelerini değiştiremez ve düzeltme yapamaz.
 
 ## 6. Uygulanan durum (12 Kasım 2026)
 
-Herkese açık web sitesi yazıldı ve https://kumbare.trthabercanli.com adresinde yayında. Bu belgedeki plandan farklar:
+Herkese açık web sitesi yazıldı ve https://kumbare.hakanegne.xyz adresinde yayında. Bu belgedeki plandan farklar:
 
 - **Rotalar:** `/restoranlar`, `/restoranlar/{il}`, `/restoranlar/{il}/{ilce}`, `/kategori/{mutfak}`, `/restoran/{isletme}/{sube}`, `/isletmeler-icin` (+ başvuru), `/sifre-sifirla`, `/panel/sifre-sifirla`, `/kvkk-aydinlatma-metni`, `/sitemap.xml`, `/robots.txt`. Filtre parametreleri Türkçe: `q, il, ilce, mutfak, min_odul, min_puan, kampanya, yeni, siralama (populer|odul|odul-artan|puan|yorum|yeni|yakin), lat, lng, sayfa`.
 - **Alan adı:** `WEB_DOMAIN` tanımlıyken site yalnızca o alan adında açılır; API alan adında kök JSON döner ve robots `Disallow: /`.

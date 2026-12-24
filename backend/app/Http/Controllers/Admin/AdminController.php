@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Sql;
 use App\Domain\DomainException;
 use App\Http\Controllers\Controller;
 use App\Models\PanelUser;
@@ -33,6 +34,6 @@ abstract class AdminController extends Controller
     /** Arama metnini LIKE için güvenli hale getirir. */
     protected function like(string $term): string
     {
-        return '%'.addcslashes(mb_strtolower(trim($term)), '%_\\').'%';
+        return Sql::searchTerm($term);
     }
 }

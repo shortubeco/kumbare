@@ -27,7 +27,7 @@ class PaymentController extends AdminController
         if ($status !== 'all') {
             $query->where('status', $status);
         }
-        $status === 'pending' ? $query->orderBy('created_at') : $query->orderByDesc('created_at');
+        $status === 'pending' ? $query->orderBy('created_at')->orderBy('id') : $query->orderByDesc('created_at')->orderByDesc('id');
 
         return view('admin.payments.index', [
             'payments' => $query->paginate(25)->withQueryString(),

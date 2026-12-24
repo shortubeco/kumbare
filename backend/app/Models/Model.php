@@ -2,15 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresLocalTime;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 
 /**
  * Tüm modellerin temel sınıfı.
- * TIMESTAMPTZ kolonlarına saat dilimi bilgisiyle yazılır.
  */
 abstract class Model extends EloquentModel
 {
-    protected $dateFormat = 'Y-m-d H:i:sP';
+    use StoresLocalTime;
 
     protected $guarded = ['id'];
 }

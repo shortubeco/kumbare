@@ -1,5 +1,6 @@
 // Kumbare canlı API QA betiği
-const B = 'https://kumbareapi.trthabercanli.com';
+// Site ve API aynı adreste. Yerel deneme: KUMBARE_QA_URL=http://127.0.0.1:8010
+const B = process.env.KUMBARE_QA_URL || 'https://kumbare.hakanegne.xyz';
 const results = [];
 let tokens = {};
 
@@ -117,8 +118,6 @@ async function errorTests() {
   check(A, 'olmayan API adresi → JSON 404', r.status === 404 && r.json?.code === 'not_found', `${r.status} ${r.text.slice(0, 60)}`);
   r = await req('DELETE', '/api/v1/cities');
   check(A, 'yanlış HTTP metodu → 405 Türkçe JSON', r.status === 405 && r.json?.code === 'method_not_allowed' && /desteklemiyor/.test(r.json?.message), `${r.status} ${r.json?.message}`);
-  r = await req('GET', '/');
-  check(A, 'ana adres API bilgisi döndürüyor', r.status === 200 && r.json?.name === 'Kumbare API', `${r.status} ${r.text.slice(0, 60)}`);
   r = await req('GET', '/api/v1/categories');
   check(A, 'X-Powered-By başlığı yok', !r.headers.get('x-powered-by'), `${r.headers.get('x-powered-by')}`);
   check(A, 'HSTS başlığı var', r.headers.get('strict-transport-security') === 'max-age=31536000', `${r.headers.get('strict-transport-security')}`);
@@ -328,7 +327,7 @@ async function perfTests() {
 // ------------------------------------------------------------- web sitesi
 async function webTests() {
   const A = 'Web sitesi';
-  const W = 'https://kumbare.trthabercanli.com';
+  const W = B;
   const page = async (path, opts = {}) => {
     const t0 = performance.now();
     const res = await fetch(W + path, { redirect: 'manual', ...opts });
@@ -357,7 +356,7 @@ async function webTests() {
   let broken = [];
   for (const src of imgs) { const x = await fetch(W + src, { method: 'HEAD' }); if (x.status !== 200 || !(x.headers.get('content-type') || '').includes('webp')) broken.push(src + ':' + x.status); }
   check(A, 'ana sayfadaki tüm fotoğraflar yükleniyor', broken.length === 0, `${imgs.length} fotoğraf${broken.length ? ', bozuk: ' + broken.join(', ') : ''}`);
-  const hero = await fetch(W + '/img/hero-sofra.webp');
+  const hero = await fetch(W + '/img/hero-sofra.webp'); await hero.clone().arrayBuffer();
   const heroKb = Math.round((await hero.arrayBuffer()).byteLength / 1024);
   check(A, 'giriş fotoğrafı boyutu makul', heroKb < 300, `${heroKb} KB`);
   check(A, 'görünmeyen fotoğraflar tembel yükleniyor', (r.html.match(/loading="lazy"/g) || []).length >= 16, '');
@@ -370,19 +369,19 @@ async function webTests() {
   const css = (r.html.match(/href="(\/css\/site\.css[^"]*)"/) || [])[1];
   const js = (r.html.match(/src="(\/js\/site\.js[^"]*)"/) || [])[1];
   for (const asset of [css, js, '/fonts/bricolage-grotesque-latin-wght-normal.woff2', '/fonts/source-sans-3-latin-ext-wght-normal.woff2', '/favicon.svg']) {
-    const a = await fetch(W + asset);
+    const a = await fetch(W + asset); await a.arrayBuffer();
     check(A, `dosya yükleniyor ${asset?.split('?')[0]}`, a.status === 200, `${a.status} ${a.headers.get('content-type')}`);
   }
 
-  r = await page('http://kumbare.trthabercanli.com/'.replace(W, '') === '' ? '/' : '/');
-  const http = await fetch('http://kumbare.trthabercanli.com/', { redirect: 'manual' });
+  const http = await fetch(W.replace('https:', 'http:') + '/', { redirect: 'manual' });
+  await http.arrayBuffer();
   check(A, 'http → https yönlendirmesi', http.status === 301 || http.status === 302, `${http.status} → ${http.headers.get('location')}`);
 
   r = await page('/restoranlar/istanbul');
   check(A, 'il sayfası', r.status === 200 && r.html.includes("İstanbul'daki restoranlar"), `${r.status} ${r.ms}ms`);
   check(A, 'il sayfası 20 restoran listeliyor', (r.html.match(/class="restoran"/g) || []).length === 20, `${(r.html.match(/class="restoran"/g) || []).length}`);
   check(A, 'il sayfası dizine açık', robots(r.html) === 'index,follow', robots(r.html));
-  const detailPath = (r.html.match(/href="https:\/\/kumbare\.trthabercanli\.com(\/restoran\/[^"]+)"/) || [])[1];
+  const detailPath = (r.html.match(/href="[^"]*?(\/restoran\/[^"]+)"/) || [])[1];
 
   r = await page('/restoranlar/istanbul/kadikoy');
   check(A, 'ilçe sayfası', r.status === 200 && r.html.includes("Kadıköy'deki restoranlar"), `${r.status}`);
@@ -421,14 +420,6 @@ async function webTests() {
   const urls = (r.html.match(/<loc>/g) || []).length;
   check(A, 'sitemap.xml', r.status === 200 && urls > 9000 && r.html.includes(W + '/restoran/'), `${urls} adres, ${Math.round(r.html.length / 1024)} KB, ${r.ms}ms`);
 
-  // API alanı ayrımı
-  const apiRoot = await req('GET', '/');
-  check(A, 'API adresinin kökü hâlâ JSON', apiRoot.json?.name === 'Kumbare API', apiRoot.text.slice(0, 60));
-  const apiRobots = await fetch(B + '/robots.txt').then((x) => x.text());
-  check(A, 'API adresi arama motorlarına kapalı', /Disallow: \/\s*$/.test(apiRobots.trim()) || apiRobots.includes('Disallow: /\n'), apiRobots.replace(/\n/g, ' | '));
-  const apiSite = await fetch(B + '/restoranlar', { redirect: 'manual' });
-  check(A, 'site sayfaları API adresinde açılmıyor', apiSite.status === 404, `${apiSite.status}`);
-
   // Performans
   for (const p of ['/', '/restoranlar/istanbul', detailPath]) {
     const ms = [];
@@ -443,7 +434,7 @@ async function webTests() {
 // değişkenleri verilirse (salt okunur) gezilir; şifre betiğe yazılmaz.
 async function adminPanelTests() {
   const A = 'Panel';
-  const W = 'https://kumbare.trthabercanli.com';
+  const W = B;
   const jar = new Map();
   const go = async (path, { method = 'GET', form } = {}) => {
     const res = await fetch(W + path, {
@@ -470,11 +461,11 @@ async function adminPanelTests() {
   r = await go('/panel/sifremi-unuttum');
   check(A, 'şifremi unuttum sayfası', r.status === 200 && r.html.includes('Bağlantı gönder'), `${r.status}`);
   for (const p of ['/yonetim', '/yonetim/havaleler', '/yonetim/ayarlar']) {
-    const x = await fetch(W + p, { redirect: 'manual' });
+    const x = await fetch(W + p, { redirect: 'manual' }); await x.arrayBuffer();
     check(A, `${p} girişsiz açılmıyor`, x.status === 302 && (x.headers.get('location') || '').endsWith('/panel/giris'), `${x.status} → ${x.headers.get('location')}`);
   }
   for (const asset of ['/css/panel.css', '/js/panel.js']) {
-    const a = await fetch(W + asset);
+    const a = await fetch(W + asset); await a.arrayBuffer();
     check(A, `dosya yükleniyor ${asset}`, a.status === 200, `${a.status}`);
   }
   const robotsTxt = await fetch(W + '/robots.txt').then((x) => x.text());
@@ -490,10 +481,12 @@ async function adminPanelTests() {
   r = await go('/panel/giris', { method: 'POST', form: { _token: token(back.html), email: 'isletme1@example.com', password: 'Kumbare2026!' } });
   check(A, 'işletme yöneticisi girişi → /panel', r.status === 302 && (r.location || '').endsWith('/panel'), `${r.status} → ${r.location}`);
   r = await go('/panel');
-  check(A, 'işletme paneli bilgi sayfası', r.status === 200 && r.html.includes('hazırlanıyor'), `${r.status}`);
+  check(A, 'işletme yöneticisi /panel → /panel/isletme', r.status === 302 && (r.location || '').endsWith('/panel/isletme'), `${r.status} → ${r.location}`);
+  r = await go('/panel/isletme');
+  check(A, 'işletme paneli açılıyor', r.status === 200, `${r.status}`);
   r = await go('/yonetim');
   check(A, 'işletme yöneticisi /yonetim açamıyor (403)', r.status === 403, `${r.status}`);
-  r = await go('/panel/cikis', { method: 'POST', form: { _token: token((await go('/panel')).html) } });
+  r = await go('/panel/cikis', { method: 'POST', form: { _token: token((await go('/panel/isletme')).html) } });
   check(A, 'çıkış', r.status === 302, `${r.status}`);
 
   const email = process.env.KUMBARE_QA_ADMIN_EMAIL;

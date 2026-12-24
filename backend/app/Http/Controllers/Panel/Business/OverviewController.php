@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Panel\Business;
 
+use App\Support\Sql;
 use App\Domain\Billing\PlanResolver;
 use App\Models\AuditLog;
 use App\Models\Category;
@@ -23,7 +24,7 @@ class OverviewController extends BaseController
 
         return DB::select("SELECT b.id, b.name, b.slug, b.status, b.reward_rate, b.rating_avg, b.rating_count, b.created_at,
                 c.name AS city, d.name AS district,
-                (SELECT p.first_name || ' ' || p.last_name FROM panel_users p WHERE p.branch_id = b.id AND p.role = 'branch_manager' AND p.status = 'active' LIMIT 1) AS manager,
+                (SELECT CONCAT(p.first_name, ' ', p.last_name) FROM panel_users p WHERE p.branch_id = b.id AND p.role = 'branch_manager' AND p.status = 'active' LIMIT 1) AS manager,
                 (SELECT COUNT(*) FROM wallets w WHERE w.branch_id = b.id) AS customers,
                 (SELECT COALESCE(SUM(balance), 0) FROM wallets w WHERE w.branch_id = b.id) AS balance,
                 (SELECT unique_customers FROM monthly_branch_counters m WHERE m.branch_id = b.id AND m.period = ?) AS monthly,
@@ -47,10 +48,10 @@ class OverviewController extends BaseController
         $ids = array_column($rows, 'id') ?: [0];
         $in = implode(',', array_map('intval', $ids));
 
-        $monthly = DB::select("SELECT m::date AS month,
-                COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE branch_id IN ($in) AND type = 'earn' AND created_at >= m AND created_at < m + interval '1 month'), 0) AS earned,
-                COALESCE((SELECT -SUM(amount) FROM wallet_transactions WHERE branch_id IN ($in) AND type = 'redeem' AND created_at >= m AND created_at < m + interval '1 month'), 0) AS redeemed
-            FROM generate_series(?::date, ?::date, interval '1 month') m ORDER BY m",
+        $monthly = DB::select("SELECT m AS month,
+                COALESCE((SELECT SUM(amount) FROM wallet_transactions WHERE branch_id IN ($in) AND type = 'earn' AND created_at >= m AND created_at < m + INTERVAL 1 MONTH), 0) AS earned,
+                COALESCE((SELECT -SUM(amount) FROM wallet_transactions WHERE branch_id IN ($in) AND type = 'redeem' AND created_at >= m AND created_at < m + INTERVAL 1 MONTH), 0) AS redeemed
+            FROM ".Sql::dateSeries('month', 'm')." ORDER BY m",
             [$now->startOfMonth()->subMonthsNoOverflow(5)->toDateString(), $now->startOfMonth()->toDateString()]);
 
         $totalCustomers = DB::table('wallets')->whereIn('branch_id', $ids)->distinct()->count('customer_id');

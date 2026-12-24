@@ -32,10 +32,10 @@ class ReportController extends BaseController
             FROM branches b
             LEFT JOIN (
                 SELECT branch_id, COUNT(*) AS tx,
-                    COUNT(DISTINCT customer_id) FILTER (WHERE type IN ('earn', 'redeem')) AS customers,
+                    COUNT(DISTINCT CASE WHEN type IN ('earn', 'redeem') THEN customer_id END) AS customers,
                     SUM(spend_amount) AS spend,
-                    SUM(amount) FILTER (WHERE type = 'earn') AS earned,
-                    -SUM(amount) FILTER (WHERE type = 'redeem') AS redeemed
+                    SUM(CASE WHEN type = 'earn' THEN amount END) AS earned,
+                    -SUM(CASE WHEN type = 'redeem' THEN amount END) AS redeemed
                 FROM wallet_transactions WHERE created_at >= ? AND created_at < ? GROUP BY branch_id
             ) t ON t.branch_id = b.id
             LEFT JOIN (
